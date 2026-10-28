@@ -10,9 +10,22 @@
 		F7766F703091B7EC007B87E4 /* krono.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = krono.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		F7766F933091EACA007B87E4 /* Exceptions for "krono" folder in "krono" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				KronoPackages,
+			);
+			target = F7766F6F3091B7EC007B87E4 /* krono */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		F7766F723091B7EC007B87E4 /* krono */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F7766F933091EACA007B87E4 /* Exceptions for "krono" folder in "krono" target */,
+			);
 			path = krono;
 			sourceTree = "<group>";
 		};
