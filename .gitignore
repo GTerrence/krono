@@ -1,0 +1,33 @@
+# ====================================================================
+# macOS System Files
+# ====================================================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ====================================================================
+# Xcode Build and User Artifacts
+# ====================================================================
+# Contains local build artifacts - absolute must to ignore
+DerivedData/
+
+# Contains your personal window layouts, open tabs, and breakpoints
+xcuserdata/
+
+# Archive/Distribution artifacts
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# ====================================================================
+# Swift Package Manager (SPM)
+# ====================================================================
+# Local SPM build artifacts (if you run swift test/build via CLI)
+.build/
+
+# AI
+.agents
+skills-lock.json

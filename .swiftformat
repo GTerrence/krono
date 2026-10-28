@@ -1,0 +1,60 @@
+# Based on Airbnb's Swiftformat Rules
+# ref: https://github.com/airbnb/swift
+
+# Excluded Directories
+--exclude **/DerivedData,**/Pods,**/Generated,**/*.framework,**/.build,**/Carthage
+
+# Environment & Language
+--swiftversion 5.10
+--indent 4
+--maxwidth 120
+--linebreaks lf
+
+# Whitespace & Layout
+--trimwhitespace always
+--semicolons never
+--commas always
+--emptybraces spaced
+--ranges spaced
+--operatorfunc spaced
+--comments indent
+
+# Wrapping & Multiline Layout
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--wrapconditions after-first
+--closingparen balanced
+--callsiteparen balanced
+--funcattributes prev-line
+--typeattributes prev-line
+--storedvarattributes same-line
+
+# Imports & Organization
+--enable duplicateImports,sortImports
+--importgrouping alphabetized
+--enable modifierOrder
+--enable organizeDeclarations
+--organization-mode type
+--marktypes never
+--markcategories false
+
+# Code Cleanliness & Redundancy Stripping
+--self remove
+--redundanttype inferred
+--enable redundantInit,redundantReturn,redundantParens,redundantBackticks
+--enable redundantVoidReturnType,redundantOptionalBinding,redundantBreak
+--enable numberFormatting
+
+# Algorithmic & Performance Refactorings
+--enable isEmpty
+--enable preferFirstWhere
+--enable preferCountWhere
+--enable preferMinOverSorted
+--enable preferContains
+--enable preferFlatMap
+
+# SwiftUI Specific
+--enable redundantEmptyView
+--enable redundantSwiftUIGroup
+--sort-swiftui-properties first-appearance-sort
