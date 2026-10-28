@@ -56,3 +56,10 @@ Run from the repo root unless noted.
 - Tests use Swift Testing (`import Testing`, `@Test`, `#expect`), not XCTest.
 - Install git hooks once with `pre-commit install`; the hook runs the pinned SwiftFormat.
 - CI never builds the app or runs app-target tests — verify app changes locally.
+
+## Testing principles
+
+- **Goal & rationale:** Minimize the lines written in test files while keeping unit test coverage comprehensive. Avoid test bloat, boilerplate sprawl, and redundant setups; keep suites lean, focused, and consolidated.
+- **Consolidate related scenarios:** Do not create multiple test methods with near-identical setups, models, or assertions that differ only slightly. Combine complementary scenarios into an existing cohesive test case.
+- **Update existing suites first:** When updating or refactoring a feature, update its existing test files. Do not create new test files for features that already have established tests.
+- **No duplicate tests or assertions:** Do not create duplicate test functions for the same scenario. When expanding a test case, extend the existing function or use parameterization.
