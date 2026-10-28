@@ -7,26 +7,26 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		F7766F703091B7EC007B87E4 /* krono.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = krono.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F7766F703091B7EC007B87E4 /* Krono.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Krono.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		F7766F933091EACA007B87E4 /* Exceptions for "krono" folder in "krono" target */ = {
+		F7766F933091EACA007B87E4 /* Exceptions for "Krono" folder in "Krono" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				KronoPackages,
 			);
-			target = F7766F6F3091B7EC007B87E4 /* krono */;
+			target = F7766F6F3091B7EC007B87E4 /* Krono */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		F7766F723091B7EC007B87E4 /* krono */ = {
+		F7766F723091B7EC007B87E4 /* Krono */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				F7766F933091EACA007B87E4 /* Exceptions for "krono" folder in "krono" target */,
+				F7766F933091EACA007B87E4 /* Exceptions for "Krono" folder in "Krono" target */,
 			);
-			path = krono;
+			path = Krono;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -45,7 +45,7 @@
 		F7766F673091B7EC007B87E4 = {
 			isa = PBXGroup;
 			children = (
-				F7766F723091B7EC007B87E4 /* krono */,
+				F7766F723091B7EC007B87E4 /* Krono */,
 				F7766F713091B7EC007B87E4 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -53,7 +53,7 @@
 		F7766F713091B7EC007B87E4 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				F7766F703091B7EC007B87E4 /* krono.app */,
+				F7766F703091B7EC007B87E4 /* Krono.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -61,9 +61,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		F7766F6F3091B7EC007B87E4 /* krono */ = {
+		F7766F6F3091B7EC007B87E4 /* Krono */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = F7766F7B3091B7EE007B87E4 /* Build configuration list for PBXNativeTarget "krono" */;
+			buildConfigurationList = F7766F7B3091B7EE007B87E4 /* Build configuration list for PBXNativeTarget "Krono" */;
 			buildPhases = (
 				F7766F6C3091B7EC007B87E4 /* Sources */,
 				F7766F6D3091B7EC007B87E4 /* Frameworks */,
@@ -74,13 +74,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				F7766F723091B7EC007B87E4 /* krono */,
+				F7766F723091B7EC007B87E4 /* Krono */,
 			);
-			name = krono;
+			name = Krono;
 			packageProductDependencies = (
 			);
-			productName = krono;
-			productReference = F7766F703091B7EC007B87E4 /* krono.app */;
+			productName = Krono;
+			productReference = F7766F703091B7EC007B87E4 /* Krono.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -98,7 +98,7 @@
 					};
 				};
 			};
-			buildConfigurationList = F7766F6B3091B7EC007B87E4 /* Build configuration list for PBXProject "krono" */;
+			buildConfigurationList = F7766F6B3091B7EC007B87E4 /* Build configuration list for PBXProject "Krono" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -112,7 +112,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				F7766F6F3091B7EC007B87E4 /* krono */,
+				F7766F6F3091B7EC007B87E4 /* Krono */,
 			);
 		};
 /* End PBXProject section */
@@ -337,7 +337,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		F7766F6B3091B7EC007B87E4 /* Build configuration list for PBXProject "krono" */ = {
+		F7766F6B3091B7EC007B87E4 /* Build configuration list for PBXProject "Krono" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				F7766F793091B7EE007B87E4 /* Debug */,
@@ -346,7 +346,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		F7766F7B3091B7EE007B87E4 /* Build configuration list for PBXNativeTarget "krono" */ = {
+		F7766F7B3091B7EE007B87E4 /* Build configuration list for PBXNativeTarget "Krono" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				F7766F7C3091B7EE007B87E4 /* Debug */,
