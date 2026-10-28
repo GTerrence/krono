@@ -38,8 +38,9 @@ jobs:
           curl -fsSL -o swiftformat_linux.zip https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.4/swiftformat_linux.zip
           echo "d2ca3c1017bd6421871ac9728f48e0485814e06142bd5b4f7f4a9c76f7fd9c5f  swiftformat_linux.zip" | sha256sum -c -
           unzip -o swiftformat_linux.zip -d "$RUNNER_TEMP/swiftformat"
-          chmod +x "$RUNNER_TEMP/swiftformat/swiftformat"
-          echo "$RUNNER_TEMP/swiftformat" >> "$GITHUB_PATH"
+          bin=$(find "$RUNNER_TEMP/swiftformat" -type f -name swiftformat | head -n 1)
+          chmod +x "$bin"
+          echo "$(dirname "$bin")" >> "$GITHUB_PATH"
 
       - name: Check formatting
         run: swiftformat --lint --config .swiftformat .
