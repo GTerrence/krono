@@ -1,6 +1,6 @@
 //
 //  ContentView.swift
-//  krono
+//  Krono
 //
 //  Created by Terrence Pramono on 10/28/26.
 //

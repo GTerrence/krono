@@ -26,10 +26,10 @@ Krono is an iOS expense tracker plus a standalone local Swift package for domain
 
 ## Layout
 
-- `krono/` — app sources (SwiftUI). This is an Xcode 26 filesystem-synchronized group, so any new file added here automatically joins the `krono` app target.
-- `krono/KronoPackages/` — local Swift package (`swift-tools-version: 6.3`, Swift 6 language mode). Product `KronoPackages` exposes target `CoreDomain`; tests live in `Tests/CoreDomainTests`.
+- `Krono/` — app sources (SwiftUI). This is an Xcode 26 filesystem-synchronized group, so any new file added here automatically joins the `Krono` app target.
+- `Krono/KronoPackages/` — local Swift package (`swift-tools-version: 6.3`, Swift 6 language mode). Product `KronoPackages` exposes target `CoreDomain`; tests live in `Tests/CoreDomainTests`.
 - The package is excluded from app-target membership and the app target has no package product dependency on it yet. Do not assume app code can `import CoreDomain`; add the local package/product to the target in Xcode first.
-- Put domain logic in `krono/KronoPackages/Sources/CoreDomain` and UI/app-only code in `krono/`. No third-party dependencies and no codegen.
+- Put domain logic in `Krono/KronoPackages/Sources/CoreDomain` and UI/app-only code in `Krono/`. No third-party dependencies and no codegen.
 
 ## Commands
 
@@ -37,11 +37,11 @@ Run from the repo root unless noted.
 
 - Lint (matches CI): `swiftformat --lint --config .swiftformat .`
 - Fix formatting: `swiftformat --config .swiftformat .`
-- Package tests: `cd krono/KronoPackages && swift test`
-- Single test: `cd krono/KronoPackages && swift test --filter <testName>`
-- App build (verified): `xcodebuild -project krono.xcodeproj -target krono -sdk iphonesimulator -configuration Debug build CODE_SIGNING_ALLOWED=NO`
+- Package tests: `cd Krono/KronoPackages && swift test`
+- Single test: `cd Krono/KronoPackages && swift test --filter <testName>`
+- App build (verified): `xcodebuild -project Krono.xcodeproj -target Krono -sdk iphonesimulator -configuration Debug build CODE_SIGNING_ALLOWED=NO`
 
-`-scheme krono` currently fails with "Supported platforms for the buildables in the current scheme is empty" because no shared scheme is checked in. Use `-target krono`; Xcode generates user schemes on open. A `-target` build writes to `./build/`, which is not gitignored — remove it after verification.
+`-scheme Krono` currently fails with "Supported platforms for the buildables in the current scheme is empty" because no shared scheme is checked in. Use `-target Krono`; Xcode generates user schemes on open. A `-target` build writes to `./build/`, which is not gitignored — remove it after verification.
 
 ## Environment
 
