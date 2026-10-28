@@ -1,4 +1,4 @@
-@testable import KronoPackages
+@testable import CoreDomain
 import Testing
 
 @Test
