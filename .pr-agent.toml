@@ -1,0 +1,20 @@
+[config]
+model = "gemini/gemini-3.6-flash"
+fallback_models = ["gemini/gemini-3.5-flash", "gemini/gemini-3.5-flash-lite"]
+
+# Specify files outside the PR that the agent should always read for context
+repo_context_files = [
+  "AGENTS.md"
+]
+
+# Ensure it only reads these files from your trusted main/default branch
+repo_context_from_default_branch = true
+
+# Limit total injected context lines across these files (prevents token blowup)
+repo_context_max_lines = 500
+
+[github_action_config]
+auto_review = true
+auto_describe = true
+auto_improve = false
+pr_actions = ["opened", "reopened", "ready_for_review", "synchronize"]
