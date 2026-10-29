@@ -1,4 +1,4 @@
-@testable import CoreNetworking
+@testable import CoreCurrencyEngine
 import Foundation
 import Testing
 import TestSupport
@@ -32,6 +32,10 @@ private func capturedError(_ operation: () async throws -> Data) async -> Error?
 struct HTTPClientTests {
     private struct Payload: Decodable {
         let value: Int
+    }
+
+    private struct SnakePayload: Decodable {
+        let itemCount: Int
     }
 
     @Test
@@ -95,5 +99,31 @@ struct HTTPClientTests {
         await #expect(throws: HTTPClientError.decoding) {
             try await brokenClient.send(HTTPRequest(brokenURL), as: Payload.self)
         }
+    }
+
+    @Test
+    func keepsCancellationDistinctFromNetworkFailures() {
+        #expect(HTTPClient.mappingTransportError(CancellationError()) is CancellationError)
+        #expect(HTTPClient.mappingTransportError(URLError(.cancelled)) is CancellationError)
+        #expect(HTTPClient.mappingTransportError(URLError(.timedOut)) is HTTPClientError)
+    }
+
+    @Test
+    func usesInjectedDecoder() async throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let (session, scheme) = StubURLProtocol.makeSession { request in
+            (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                Data(#"{"item_count":3}"#.utf8)
+            )
+        }
+
+        let client = HTTPClient(session: session, decoder: decoder)
+        let payload = try await client.send(
+            HTTPRequest(StubURLProtocol.tagged(sampleURL, with: scheme)),
+            as: SnakePayload.self
+        )
+        #expect(payload.itemCount == 3)
     }
 }

@@ -18,8 +18,8 @@ struct ContentView: View {
         }
         .padding()
         .task {
-            let result = try? await FrankfurterAPIClient().fetchRates()
-            print(result ?? [:])
+            let results = try? await FrankfurterAPIClient().fetchRates()
+            print(results ?? [:])
         }
     }
 }

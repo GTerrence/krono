@@ -1,6 +1,5 @@
 @testable import CoreCurrencyEngine
 import CoreDomain
-import CoreNetworking
 import Foundation
 import Testing
 import TestSupport
@@ -75,7 +74,7 @@ struct FrankfurterAPIClientTests {
         }
 
         let malformed = makeClient(responder(body: "not json"))
-        await #expect(throws: CurrencyRateError.decoding) {
+        await #expect(throws: HTTPClientError.decoding) {
             try await malformed.fetchRates()
         }
     }

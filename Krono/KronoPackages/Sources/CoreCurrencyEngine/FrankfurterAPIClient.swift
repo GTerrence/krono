@@ -1,10 +1,8 @@
 import CoreDomain
-import CoreNetworking
 import Foundation
 
 public enum CurrencyRateError: Error, Equatable {
     case unexpectedBase(String)
-    case decoding
 }
 
 public struct FrankfurterAPIClient: CurrencyRateFetching {
@@ -30,14 +28,7 @@ public struct FrankfurterAPIClient: CurrencyRateFetching {
             ]
         )
 
-        let data = try await httpClient.send(request)
-        let dto: FrankfurterResponseDTO
-        do {
-            dto = try JSONDecoder().decode(FrankfurterResponseDTO.self, from: data)
-        } catch {
-            throw CurrencyRateError.decoding
-        }
-
+        let dto = try await httpClient.send(request, as: FrankfurterResponseDTO.self)
         guard dto.base == CurrencyCode.idr.rawValue else {
             throw CurrencyRateError.unexpectedBase(dto.base)
         }
