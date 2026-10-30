@@ -5,16 +5,6 @@ import TestSupport
 
 private let sampleURL = URL(string: "https://example.com/v1/thing")!
 
-private func capturedError(_ operation: () async throws -> Data) async -> Error? {
-    do {
-        _ = try await operation()
-        Issue.record("Expected an error to be thrown")
-        return nil
-    } catch {
-        return error
-    }
-}
-
 struct HTTPClientTests {
     private struct Payload: Decodable {
         let value: Int
@@ -88,5 +78,15 @@ struct HTTPClientTests {
         )
         let payload = try await client.send(HTTPRequest(sampleURL), as: SnakePayload.self)
         #expect(payload.itemCount == 3)
+    }
+
+    private func capturedError(_ operation: () async throws -> Data) async -> Error? {
+        do {
+            _ = try await operation()
+            Issue.record("Expected an error to be thrown")
+            return nil
+        } catch {
+            return error
+        }
     }
 }
