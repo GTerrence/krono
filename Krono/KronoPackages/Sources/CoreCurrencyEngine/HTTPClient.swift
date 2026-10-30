@@ -1,64 +1,50 @@
 import Foundation
 
+public typealias HTTPTransport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
 public enum HTTPClientError: Error, Equatable, LocalizedError {
     case invalidRequest(url: String)
     case transport(URLError)
     case unexpectedResponse
-    case server(statusCode: Int, message: String?)
+    case server(statusCode: Int)
     case decoding
 
     public var errorDescription: String? {
         switch self {
-        case let .invalidRequest(url):
-            "That request could not be built (\(url))."
+        case .invalidRequest:
+            "The request could not be created."
         case let .transport(error):
             error.localizedDescription
         case .unexpectedResponse:
             "The server returned an unexpected response."
-        case let .server(statusCode, message):
-            message ?? Self.defaultMessage(for: statusCode)
+        case let .server(statusCode):
+            Self.message(for: statusCode)
         case .decoding:
             "The server sent data the app could not read."
         }
     }
 
-    private static func defaultMessage(for statusCode: Int) -> String {
+    private static func message(for statusCode: Int) -> String {
         switch statusCode {
-        case 401, 403: "You are not allowed to do that (HTTP \(statusCode))."
-        case 404: "Not found (HTTP \(statusCode))."
-        case 429: "Too many requests. Try again shortly (HTTP \(statusCode))."
-        case 500 ... 599: "Something went wrong on the server (HTTP \(statusCode))."
-        default: "The request failed (HTTP \(statusCode))."
+        case 401, 403: "Authorization Required"
+        case 404: "Those rates aren't available."
+        case 429: "Too many requests. Try again shortly."
+        case 500 ... 599: "Something went wrong. Please try again."
+        default: "The request failed."
         }
     }
 }
 
 public struct HTTPClient: @unchecked Sendable {
-    private struct ErrorEnvelope: Decodable {
-        let message: String?
-        let error: String?
-    }
-
-    private let session: URLSession
+    private let transport: HTTPTransport
     private let decoder: JSONDecoder
 
-    /// The decoder is injected once and must not be mutated afterwards. Each decode builds its own
-    /// internal implementation, so sharing it across concurrent requests is safe.
-    public init(session: URLSession = .shared, decoder: JSONDecoder = JSONDecoder()) {
-        self.session = session
+    public init(
+        transport: @escaping HTTPTransport = { try await URLSession.shared.data(for: $0) },
+        decoder: JSONDecoder = JSONDecoder()
+    ) {
+        self.transport = transport
         self.decoder = decoder
-    }
-
-    /// Keeps cancellation as cancellation so callers can tell a cancelled request from a real
-    /// network failure. `URLSession` reports cancellation as `URLError.cancelled`.
-    static func mappingTransportError(_ error: Error) -> Error {
-        if error is CancellationError {
-            return CancellationError()
-        }
-        guard let urlError = error as? URLError else {
-            return HTTPClientError.transport(URLError(.unknown))
-        }
-        return urlError.code == .cancelled ? CancellationError() : HTTPClientError.transport(urlError)
     }
 
     /// Sends the request and returns the raw body for 2xx responses.
@@ -73,9 +59,11 @@ public struct HTTPClient: @unchecked Sendable {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: urlRequest)
-        } catch {
-            throw Self.mappingTransportError(error)
+            (data, response) = try await transport(urlRequest)
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch let error as URLError {
+            throw HTTPClientError.transport(error)
         }
         try Task.checkCancellation()
 
@@ -83,10 +71,7 @@ public struct HTTPClient: @unchecked Sendable {
             throw HTTPClientError.unexpectedResponse
         }
         guard (200 ..< 300).contains(httpResponse.statusCode) else {
-            throw HTTPClientError.server(
-                statusCode: httpResponse.statusCode,
-                message: errorMessage(from: data)
-            )
+            throw HTTPClientError.server(statusCode: httpResponse.statusCode)
         }
         return data
     }
@@ -99,26 +84,5 @@ public struct HTTPClient: @unchecked Sendable {
         } catch {
             throw HTTPClientError.decoding
         }
-    }
-
-    private func errorMessage(from data: Data) -> String? {
-        if let envelope = try? decoder.decode(
-            ErrorEnvelope.self,
-            from: data
-        ) {
-            if let message = envelope.message, !message.isEmpty {
-                return message
-            }
-            if let error = envelope.error, !error.isEmpty {
-                return error
-            }
-        }
-        if let text = String(data: data, encoding: .utf8) {
-            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty, !trimmed.hasPrefix("<") {
-                return trimmed
-            }
-        }
-        return nil
     }
 }

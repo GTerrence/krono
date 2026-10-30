@@ -31,11 +31,9 @@ public struct HTTPRequest: Sendable {
     ) throws {
         let trimmedPath = path.hasPrefix("/") ? String(path.dropFirst()) : path
         let combined = baseURL.appendingPathComponent(trimmedPath)
-        guard var components = URLComponents(url: combined, resolvingAgainstBaseURL: false) else {
-            throw HTTPClientError.invalidRequest(url: combined.absoluteString)
-        }
-        components.queryItems = queryItems.isEmpty ? nil : queryItems
-        guard let url = components.url else {
+        var components = URLComponents(url: combined, resolvingAgainstBaseURL: false)
+        components?.queryItems = queryItems.isEmpty ? nil : queryItems
+        guard let url = components?.url else {
             throw HTTPClientError.invalidRequest(url: combined.absoluteString)
         }
         self.init(url, method: method, headers: headers, body: body)

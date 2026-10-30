@@ -5,7 +5,6 @@
 //  Created by Terrence Pramono on 10/28/26.
 //
 
-import CoreCurrencyEngine
 import SwiftUI
 
 struct ContentView: View {
@@ -17,10 +16,6 @@ struct ContentView: View {
             Text("Hello, world!")
         }
         .padding()
-        .task {
-            let results = try? await FrankfurterAPIClient().fetchRates()
-            print(results ?? [:])
-        }
     }
 }
 
