@@ -33,13 +33,12 @@ public struct FrankfurterAPIClient: RateSource {
             throw CurrencyRateError.unexpectedBase(dto.base)
         }
 
-        // Frankfurter omits the base currency; `ExchangeRates` treats IDR as an implicit 1.
         var rates: [CurrencyCode: Decimal] = [:]
         for (code, rate) in dto.rates {
             if let currency = CurrencyCode(rawValue: code) {
                 rates[currency] = rate
             }
         }
-        return ExchangeRates(perRupiah: rates, publishedOn: dto.date)
+        return ExchangeRates(perIDR: rates, publishedOn: dto.date)
     }
 }

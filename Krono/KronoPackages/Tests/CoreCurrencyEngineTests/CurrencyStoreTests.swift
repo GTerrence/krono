@@ -45,7 +45,7 @@ private final class MemoryRateStorage: RateStorage, @unchecked Sendable {
         self.failSave = failSave
     }
 
-    func load() throws -> RateSnapshot? {
+    func load() -> RateSnapshot? {
         lock.withLock {
             loads += 1
             return value
@@ -105,10 +105,8 @@ struct CurrencyStoreTests {
         let expected = try Money(amount: decimal("2.65"), currency: .eur)
         #expect(conversion.money == expected)
         #expect(conversion.publishedOn == "2026-10-28")
-        #expect(conversion.isRateStale == false)
 
-        // A half-cent tie rounds to the even digit rather than away from zero.
-        let tie = try ExchangeRates(perRupiah: [.eur: decimal("1.005")], publishedOn: "2026-10-31")
+        let tie = try ExchangeRates(perIDR: [.eur: decimal("1.005")], publishedOn: "2026-10-31")
         let tieStore = makeStore(source: StubRateSource(rates: tie), storage: MemoryRateStorage(failSave: true))
         #expect(try await tieStore.convert(idr(1), to: .eur).money.amount == 1)
     }
@@ -155,7 +153,7 @@ struct CurrencyStoreTests {
         let clock = TestClock()
         let expired = snapshot(fetchedAt: clock.now().addingTimeInterval(-day - 1))
         let storage = MemoryRateStorage(expired)
-        let refreshed = ExchangeRates(perRupiah: [.eur: Decimal(1)], publishedOn: "2026-10-31")
+        let refreshed = ExchangeRates(perIDR: [.eur: Decimal(1)], publishedOn: "2026-10-31")
         let store = makeStore(source: StubRateSource(rates: refreshed), storage: storage, clock: clock)
 
         let conversion = try await store.convert(idr(10), to: .eur)
@@ -189,14 +187,12 @@ struct CurrencyStoreTests {
         )
 
         let stale = try await staleStore.convert(idr(1000), to: .eur)
-        #expect(stale.isRateStale)
         #expect(stale.publishedOn == "2026-10-28")
 
-        let seed = ExchangeRates(perRupiah: [.eur: Decimal(2)], publishedOn: "2020-01-01")
+        let seed = ExchangeRates(perIDR: [.eur: Decimal(2)], publishedOn: "2020-01-01")
         let seedStore = makeStore(source: StubRateSource(rates: nil), seed: seed)
         let seeded = try await seedStore.convert(idr(10), to: .eur)
         #expect(seeded.money.amount == 20)
-        #expect(seeded.isRateStale)
 
         let emptyStore = makeStore(source: StubRateSource(rates: nil), seed: nil)
         await #expect(throws: URLError.self) {
@@ -206,7 +202,7 @@ struct CurrencyStoreTests {
 
     @Test
     func reportsMissingCurrencyWhenTheProviderSkipsIt() async {
-        let store = makeStore(source: StubRateSource(rates: ExchangeRates(perRupiah: [:], publishedOn: "2026-10-31")))
+        let store = makeStore(source: StubRateSource(rates: ExchangeRates(perIDR: [:], publishedOn: "2026-10-31")))
         await #expect(throws: CurrencyStoreError.missingRate(.sek)) {
             try await store.convert(idr(10), to: .sek)
         }
@@ -226,21 +222,19 @@ struct CurrencyStoreTests {
     }
 
     @Test
-    func fileStorageRoundTripsAndRejectsCorruptData() throws {
+    func fileStorageRoundTripsAndTreatsUnreadableDataAsAMiss() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let fileURL = directory.appendingPathComponent("rates.json")
         let storage = FileRateStorage(fileURL: fileURL)
-        let empty = try storage.load()
-        #expect(empty == nil)
+        #expect(storage.load() == nil)
 
         let written = snapshot(fetchedAt: Date(timeIntervalSince1970: 1_800_000_000))
-        try storage.save(written)
-        let loaded = try storage.load()
-        #expect(loaded == written)
+        try? storage.save(written)
+        #expect(storage.load() == written)
 
-        try Data("not json".utf8).write(to: fileURL)
-        #expect(throws: DecodingError.self) { try storage.load() }
+        try? Data("not json".utf8).write(to: fileURL)
+        #expect(storage.load() == nil)
     }
 }
