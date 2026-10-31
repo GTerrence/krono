@@ -1,15 +1,11 @@
 import CoreDomain
 import Foundation
 
-public protocol CurrencyRateFetching: Sendable {
-    func fetchRates() async throws -> [CurrencyCode: Decimal]
-}
-
 public enum CurrencyRateError: Error, Equatable {
     case unexpectedBase(String)
 }
 
-public struct FrankfurterAPIClient: CurrencyRateFetching {
+public struct FrankfurterAPIClient: RateSource {
     public static let productionBaseURL = URL(string: "https://api.frankfurter.dev")!
 
     static let appCurrencies: [CurrencyCode] = [.eur, .jpy, .sgd, .sek]
@@ -22,7 +18,7 @@ public struct FrankfurterAPIClient: CurrencyRateFetching {
         self.httpClient = httpClient
     }
 
-    public func fetchRates() async throws -> [CurrencyCode: Decimal] {
+    public func fetchRates() async throws -> ExchangeRates {
         let request = try HTTPRequest(
             baseURL: baseURL,
             path: "/v1/latest",
@@ -37,13 +33,13 @@ public struct FrankfurterAPIClient: CurrencyRateFetching {
             throw CurrencyRateError.unexpectedBase(dto.base)
         }
 
-        // Frankfurter omits the base currency, so IDR has to be supplied for conversion.
-        var rates: [CurrencyCode: Decimal] = [.idr: 1]
+        // Frankfurter omits the base currency; `ExchangeRates` treats IDR as an implicit 1.
+        var rates: [CurrencyCode: Decimal] = [:]
         for (code, rate) in dto.rates {
             if let currency = CurrencyCode(rawValue: code) {
                 rates[currency] = rate
             }
         }
-        return rates
+        return ExchangeRates(perRupiah: rates, publishedOn: dto.date)
     }
 }
