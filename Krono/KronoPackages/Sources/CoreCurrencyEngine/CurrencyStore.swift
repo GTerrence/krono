@@ -96,14 +96,21 @@ public actor CurrencyStore {
             return snapshot.rates
         }
 
-        let diskSnapshot = storage.load()
-        if let diskSnapshot, diskSnapshot.isFresh(at: now(), ttl: ttl) {
-            snapshot = diskSnapshot
-            return diskSnapshot.rates
+        var diskSnapshot: RateSnapshot?
+        if inFlight == nil {
+            diskSnapshot = storage.load()
+            if let diskSnapshot, diskSnapshot.isFresh(at: now(), ttl: ttl) {
+                snapshot = diskSnapshot
+                return diskSnapshot.rates
+            }
         }
 
         do {
             let rates = try await ratesFromNetwork()
+            if let snapshot, snapshot.isFresh(at: now(), ttl: ttl) {
+                return snapshot.rates
+            }
+
             let refreshed = RateSnapshot(rates: rates, fetchedAt: now())
             // A failed write must not fail rates we already have in memory.
             try? storage.save(refreshed)

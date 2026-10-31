@@ -31,6 +31,7 @@ private final class MemoryRateStorage: RateStorage, @unchecked Sendable {
     private let failSave: Bool
     private var value: RateSnapshot?
     private var loads = 0
+    private var saves = 0
 
     var snapshot: RateSnapshot? {
         lock.withLock { value }
@@ -38,6 +39,10 @@ private final class MemoryRateStorage: RateStorage, @unchecked Sendable {
 
     var loadCount: Int {
         lock.withLock { loads }
+    }
+
+    var saveCount: Int {
+        lock.withLock { saves }
     }
 
     init(_ value: RateSnapshot? = nil, failSave: Bool = false) {
@@ -56,7 +61,10 @@ private final class MemoryRateStorage: RateStorage, @unchecked Sendable {
         if failSave {
             throw CocoaError(.fileWriteUnknown)
         }
-        lock.withLock { value = snapshot }
+        lock.withLock {
+            saves += 1
+            value = snapshot
+        }
     }
 }
 
@@ -120,28 +128,14 @@ struct CurrencyStoreTests {
     }
 
     @Test
-    func reusesFreshMemoryRatesWithoutTouchingDiskAgain() async throws {
-        let source = StubRateSource()
-        let storage = MemoryRateStorage()
-        let store = makeStore(source: source, storage: storage)
-
-        _ = try await store.convert(idr(1000), to: .eur)
-        _ = try await store.convert(idr(1000), to: .jpy)
-
-        let calls = await source.callCount
-        #expect(calls == 1)
-        #expect(storage.loadCount == 1)
-    }
-
-    @Test
-    func servesFreshDiskSnapshotAndPromotesItToMemory() async throws {
+    func servesFreshDiskSnapshotAndPromotesItToMemoryWithoutTouchingDiskAgain() async throws {
         let source = StubRateSource()
         let clock = TestClock()
         let storage = MemoryRateStorage(snapshot(fetchedAt: clock.now()))
         let store = makeStore(source: source, storage: storage, clock: clock)
 
         _ = try await store.convert(idr(1000), to: .eur)
-        _ = try await store.convert(idr(1000), to: .eur)
+        _ = try await store.convert(idr(1000), to: .jpy)
 
         let calls = await source.callCount
         #expect(calls == 0)
@@ -211,7 +205,8 @@ struct CurrencyStoreTests {
     @Test
     func coalescesConcurrentConversionsIntoOneRequest() async throws {
         let source = StubRateSource(delay: .milliseconds(50))
-        let store = makeStore(source: source)
+        let storage = MemoryRateStorage()
+        let store = makeStore(source: source, storage: storage)
 
         async let euro = try store.convert(idr(1000), to: .eur)
         async let yen = try store.convert(idr(1000), to: .jpy)
@@ -219,6 +214,8 @@ struct CurrencyStoreTests {
 
         let calls = await source.callCount
         #expect(calls == 1)
+        #expect(storage.loadCount == 1)
+        #expect(storage.saveCount == 1)
     }
 
     @Test

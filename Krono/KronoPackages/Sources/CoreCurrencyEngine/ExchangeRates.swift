@@ -33,6 +33,8 @@ public struct ExchangeRates: Equatable, Sendable {
 }
 
 extension ExchangeRates: Codable {
+    private static let posixLocale = Locale(identifier: "en_US_POSIX")
+
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let rawRates = try container.decode([String: String].self, forKey: .rates)
@@ -40,7 +42,7 @@ extension ExchangeRates: Codable {
         var rates: [CurrencyCode: Decimal] = [:]
         for (code, text) in rawRates {
             guard let currency = CurrencyCode(rawValue: code) else { continue }
-            guard let value = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")) else {
+            guard let value = Decimal(string: text, locale: Self.posixLocale) else {
                 throw DecodingError.dataCorruptedError(
                     forKey: .rates,
                     in: container,
@@ -50,7 +52,8 @@ extension ExchangeRates: Codable {
             rates[currency] = value
         }
 
-        try self.init(perIDR: rates, publishedOn: container.decode(String.self, forKey: .publishedOn))
+        let publishedOn = try container.decode(String.self, forKey: .publishedOn)
+        self.init(perIDR: rates, publishedOn: publishedOn)
     }
 
     /// Rates are written as decimal strings so the cache never round-trips through `Double`.
