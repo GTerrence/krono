@@ -25,13 +25,12 @@ struct FrankfurterAPIClientTests {
         )
 
         let rates = try await client.fetchRates()
-        try #expect(rates == [
-            .idr: 1,
-            .eur: decimal("0.0000588"),
-            .jpy: decimal("0.00965"),
-            .sgd: decimal("0.0000867"),
-            .sek: decimal("0.000652"),
-        ])
+        #expect(rates.publishedOn == "2026-10-28")
+        #expect(rates.rate(for: .idr) == 1)
+        try #expect(rates.rate(for: .eur) == decimal("0.0000588"))
+        try #expect(rates.rate(for: .jpy) == decimal("0.00965"))
+        try #expect(rates.rate(for: .sgd) == decimal("0.0000867"))
+        try #expect(rates.rate(for: .sek) == decimal("0.000652"))
 
         let requests = await recorder.requests
         #expect(requests.first?.url?.path == "/v1/latest")
