@@ -100,10 +100,6 @@ private func makeStore(
     CurrencyStore(source: source, storage: storage, seed: seed, now: clock.now)
 }
 
-private func snapshot(_ rates: ExchangeRates = .bundledSeed, fetchedAt: Date) -> RateSnapshot {
-    RateSnapshot(rates: rates, fetchedAt: fetchedAt)
-}
-
 struct CurrencyStoreTests {
     @Test
     func convertsIDRWithPublishedRatesAndBankersRounding() async throws {
@@ -131,7 +127,7 @@ struct CurrencyStoreTests {
     func servesFreshDiskSnapshotAndPromotesItToMemoryWithoutTouchingDiskAgain() async throws {
         let source = StubRateSource()
         let clock = TestClock()
-        let storage = MemoryRateStorage(snapshot(fetchedAt: clock.now()))
+        let storage = MemoryRateStorage(RateSnapshot(rates: .bundledSeed, fetchedAt: clock.now()))
         let store = makeStore(source: source, storage: storage, clock: clock)
 
         _ = try await store.convert(idr(1000), to: .eur)
@@ -145,7 +141,7 @@ struct CurrencyStoreTests {
     @Test
     func refreshesExpiredSnapshotAndPersistsIt() async throws {
         let clock = TestClock()
-        let expired = snapshot(fetchedAt: clock.now().addingTimeInterval(-day - 1))
+        let expired = RateSnapshot(rates: .bundledSeed, fetchedAt: clock.now().addingTimeInterval(-day - 1))
         let storage = MemoryRateStorage(expired)
         let refreshed = ExchangeRates(perIDR: [.eur: Decimal(1)], publishedOn: "2026-10-31")
         let store = makeStore(source: StubRateSource(rates: refreshed), storage: storage, clock: clock)
@@ -173,7 +169,7 @@ struct CurrencyStoreTests {
     @Test
     func fallsBackToStaleRatesThenSeedWhenOffline() async throws {
         let clock = TestClock()
-        let expired = snapshot(fetchedAt: clock.now().addingTimeInterval(-2 * day))
+        let expired = RateSnapshot(rates: .bundledSeed, fetchedAt: clock.now().addingTimeInterval(-2 * day))
         let staleStore = makeStore(
             source: StubRateSource(rates: nil),
             storage: MemoryRateStorage(expired),
@@ -227,7 +223,7 @@ struct CurrencyStoreTests {
         let storage = FileRateStorage(fileURL: fileURL)
         #expect(storage.load() == nil)
 
-        let written = snapshot(fetchedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let written = RateSnapshot(rates: .bundledSeed, fetchedAt: Date(timeIntervalSince1970: 1_800_000_000))
         try? storage.save(written)
         #expect(storage.load() == written)
 
