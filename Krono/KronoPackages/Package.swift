@@ -32,6 +32,14 @@ let package = Package(
             dependencies: ["CoreCurrencyEngine", "TestSupport"]
         ),
         .target(
+            name: "CoreReceiptParser",
+            dependencies: ["CoreDomain"]
+        ),
+        .testTarget(
+            name: "CoreReceiptParserTests",
+            dependencies: ["CoreReceiptParser"]
+        ),
+        .target(
             name: "TestSupport",
             path: "Tests/TestSupport"
         ),
