@@ -6,6 +6,7 @@ public enum ImageDownsamplerError: Error, Equatable, Sendable {
     case thumbnailFailed
 }
 
+// TODO: Update to internal
 public struct ImageDownsampler: Sendable {
     public static let defaultMaxPixelSize = 1600
 

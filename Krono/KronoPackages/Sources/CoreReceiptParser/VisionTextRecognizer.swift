@@ -15,7 +15,7 @@ struct VisionTextRecognizer: TextRecognizing {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
-        request.recognitionLanguages = [Locale.Language(identifier: "en-US")]
+        request.recognitionLanguages = [Locale.Language(identifier: "en-US"), Locale.Language(identifier: "id-ID")]
 
         let observations = try await request.perform(on: image)
         return observations.compactMap { observation in
