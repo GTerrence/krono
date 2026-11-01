@@ -37,7 +37,8 @@ let package = Package(
         ),
         .testTarget(
             name: "CoreReceiptParserTests",
-            dependencies: ["CoreReceiptParser"]
+            dependencies: ["CoreReceiptParser"],
+            resources: [.process("SampleImages")]
         ),
         .target(
             name: "TestSupport",
