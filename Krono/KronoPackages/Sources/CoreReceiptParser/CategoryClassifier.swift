@@ -1,22 +1,18 @@
 import CoreDomain
 import Foundation
 
-/// Tier-1 source of truth: the most recent category the user accepted for a merchant.
-/// Implementations (W2 CorePersistence) key their store on the normalized merchant name
-/// that the classifier passes in — see `ReceiptVocabulary.normalizedMerchant(_:)`.
+/// Tier-1 source of truth: the last category the user accepted for this merchant. Storage
+/// implementations key on `ReceiptVocabulary.normalizedMerchant(_:)`.
 protocol MerchantCategoryMemory: Sendable {
     func mostRecentCategory(forMerchant merchantName: String) async -> ExpenseCategory?
 }
 
-/// Maps a parsed receipt onto a fixed expense category using three tiers in priority order:
-/// 1. the user's own history for this merchant,
-/// 2. localized merchant and receipt keywords,
-/// 3. on-device word-embedding distance against category anchor words.
+/// Assigns one expense category in three tiers: merchant history, localized keywords, then
+/// on-device word embeddings.
 struct CategoryClassifier: Sendable {
-    /// Embedding distances above this value are treated as unrelated.
     static let defaultMaximumSemanticDistance = 0.7
 
-    /// Anchor words per category for the semantic fallback, checked in deterministic order.
+    /// Anchor words for the semantic tier; iteration order is deterministic.
     private static let anchors: [(category: ExpenseCategory, words: [String])] = [
         (.foodAndDrink, ["restaurant", "cafe", "coffee"]),
         (.transport, ["transit", "taxi", "bus"]),
@@ -38,18 +34,13 @@ struct CategoryClassifier: Sendable {
         self.maximumSemanticDistance = maximumSemanticDistance
     }
 
-    /// - Parameters:
-    ///   - merchantName: Parsed merchant name, if any.
-    ///   - context: Raw receipt line texts; chrome lines never contribute keywords.
     func classify(merchantName: String?, context: [String] = []) async -> ExpenseCategory {
         let merchant = merchantName.map(ReceiptVocabulary.normalizedMerchant) ?? ""
 
-        // Tier 1: the user's own history for this merchant wins outright.
         if let remembered = await memory?.mostRecentCategory(forMerchant: merchant) {
             return remembered
         }
 
-        // Tier 2: localized keywords in the merchant name, then anywhere on the receipt.
         if let keyword = keywordCategory(in: merchant) {
             return keyword
         }
@@ -59,7 +50,6 @@ struct CategoryClassifier: Sendable {
             }
         }
 
-        // Tier 3: on-device semantic distance against category anchors.
         for word in ReceiptVocabulary.tokens(in: merchant) {
             if let semantic = await semanticCategory(for: word) {
                 return semantic

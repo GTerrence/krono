@@ -2,7 +2,6 @@ import CoreDomain
 import Foundation
 import NaturalLanguage
 
-/// On-device semantic distance between two words.
 /// Returns nil when either word is missing from the embedding vocabulary.
 protocol SemanticWordDistance: Sendable {
     func distance(between word: String, and other: String) async -> Double?

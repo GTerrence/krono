@@ -48,8 +48,7 @@ func merchantMemoryOutranksKeywordsAndContext() async {
     await memory.remember("indomaret", as: .foodAndDrink)
     let classifier = CategoryClassifier(memory: memory, embedding: StubEmbedding(distance: nil))
 
-    // Keyword rules would say .shopping and the context would say .foodAndDrink;
-    // the user's own history must win either way.
+    // Keyword says .shopping and context says .foodAndDrink; user history must win.
     let category = await classifier.classify(merchantName: "INDOMARET", context: ["gofood"])
     #expect(category == .foodAndDrink)
 }
@@ -58,18 +57,14 @@ func merchantMemoryOutranksKeywordsAndContext() async {
 func fallsBackThroughContextAndEmbedding() async {
     let noEmbedding = CategoryClassifier(embedding: StubEmbedding(distance: nil))
 
-    // Merchant without keywords inherits the receipt's context (GoFood order, restaurant name).
     let viaContext = await noEmbedding.classify(merchantName: "Uncle Tetsu Cheesecake", context: ["ye gofood"])
     #expect(viaContext == .foodAndDrink)
 
-    // Chrome lines never contribute keywords, and a missing merchant stays .others.
     let viaChrome = await noEmbedding.classify(merchantName: "Uncle Tetsu", context: ["E Split Bill"])
     #expect(viaChrome == .others)
     let noMerchant = await noEmbedding.classify(merchantName: nil, context: ["E Split Bill"])
     #expect(noMerchant == .others)
 
-    // Tier 3: the nearest anchor within the threshold classifies, beyond it or out of
-    // vocabulary does not.
     let near = CategoryClassifier(embedding: StubEmbedding(distance: 0.3))
     let viaEmbedding = await near.classify(merchantName: "Gourmet Kitchen")
     #expect(viaEmbedding == .foodAndDrink)

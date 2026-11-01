@@ -2,13 +2,7 @@ import CoreDomain
 import Foundation
 import RegexBuilder
 
-/// Finds the single most likely expense amount in OCR'd receipt lines.
-///
-/// Indonesian and international receipts mix formats wildly: "Rp 45.000", "Rp66.000",
-/// "Rp 92.200,00", "IDR 10,000.00", "€2.65", "S$12.34", "45,00 kr", and bare grouped
-/// numbers like "218.000" when a two-column layout gets flattened by OCR. Candidates are
-/// collected with three regexes, interpreted with separator heuristics, then ranked.
-struct ReceiptAmountExtractor: Sendable {
+enum ReceiptAmountExtractor {
     struct Extraction: Equatable, Sendable {
         let money: Money?
         let isLowConfidence: Bool
@@ -22,7 +16,6 @@ struct ReceiptAmountExtractor: Sendable {
         let isNegative: Bool
     }
 
-    /// "Rp 45.000", "Rp66.000", "IDR 10,000.00", "€2.65", "S$12.34", "¥1,200", "SEK 45.00".
     private nonisolated(unsafe) static let prefixedAmount = Regex {
         Capture {
             ChoiceOf {
@@ -50,7 +43,6 @@ struct ReceiptAmountExtractor: Sendable {
         }
     }.ignoresCase()
 
-    /// Swedish-style suffixes: "45,00 kr", "45.00 SEK", "2,65 €".
     private nonisolated(unsafe) static let suffixedAmount = Regex {
         Capture {
             OneOrMore(.digit)
@@ -71,8 +63,8 @@ struct ReceiptAmountExtractor: Sendable {
         }
     }.ignoresCase()
 
-    /// Bare digit-grouped numbers ("218.000", "1.234.567"). The separator-plus-exactly-three
-    /// structure excludes status-bar times ("10.23") and distances ("11.3 km").
+    /// Bare digit groups. Exactly three digits after each separator keeps status-bar times
+    /// ("10.23") and distances ("11.3 km") out.
     private nonisolated(unsafe) static let groupedAmount = Regex {
         Capture {
             OneOrMore(.digit)
@@ -85,23 +77,31 @@ struct ReceiptAmountExtractor: Sendable {
         }
     }
 
-    /// Loose check used by the merchant extractor to skip amount-bearing lines.
     static func isAmountLine(_ text: String) -> Bool {
         text.firstMatch(of: prefixedAmount) != nil
             || text.firstMatch(of: suffixedAmount) != nil
             || text.firstMatch(of: groupedAmount) != nil
     }
 
-    /// Interprets a matched numeric string as a `Decimal` without any floating-point math.
-    ///
-    /// When both "." and "," appear, the last one is the decimal separator and the other is
-    /// digit grouping ("92.200,00" is European, "10,000.00" is Western). With a single
-    /// separator, a tail of exactly the currency's minor-unit digits reads as decimals
-    /// ("€2.65", "45,00 kr"); anything else — including every bare grouped number, which
-    /// has no currency — is grouping ("Rp66.000", "¥1,200").
+    static func extract(from lines: [RecognizedLine]) -> Extraction {
+        let candidates = collectCandidates(from: lines).filter { !$0.isNegative }
+        guard let winner = candidates.max(by: { ranksLower($0, than: $1) }) else {
+            return Extraction(money: nil, isLowConfidence: true)
+        }
+
+        let money = try? Money(amount: winner.amount, currency: winner.currency ?? .idr)
+        // Two different totals mean OCR paired a label with the wrong number.
+        let hasConflictingTotals = Set(candidates.filter(\.hasTotalContext).map(\.amount)).count > 1
+        // A blurry winning line is surfaced in the UI so the user double-checks the amount.
+        let hasWeakWinner = lines[winner.lineIndex].confidence < 0.5
+        return Extraction(money: money, isLowConfidence: money == nil || hasConflictingTotals || hasWeakWinner)
+    }
+
+    /// Parses from a string so no `Double`/`Float` is ever involved.
     private static func decimal(from numeric: Substring, currency: CurrencyCode?) -> Decimal? {
         let numeric = String(numeric)
         if let lastDot = numeric.lastIndex(of: "."), let lastComma = numeric.lastIndex(of: ",") {
+            // Both separators present: whichever comes last is the decimal one.
             let decimalSeparator = lastDot > lastComma ? "." : ","
             let groupingSeparator = decimalSeparator == "." ? "," : "."
             let normalized = numeric
@@ -115,6 +115,8 @@ struct ReceiptAmountExtractor: Sendable {
         }
         let separator = String(numeric[separatorIndex])
         let tailCount = numeric.distance(from: numeric.index(after: separatorIndex), to: numeric.endIndex)
+        // One separator is decimal only when its tail fits the currency's minor units ("€2.65");
+        // otherwise it groups thousands ("Rp66.000", "¥1,200", and bare "218.000" with no currency).
         let minorUnitDigits = currency?.minorUnitDigits ?? 0
         if tailCount == minorUnitDigits, tailCount > 0 {
             return Decimal(string: numeric.replacingOccurrences(of: separator, with: "."))
@@ -122,93 +124,84 @@ struct ReceiptAmountExtractor: Sendable {
         return Decimal(string: numeric.replacingOccurrences(of: separator, with: ""))
     }
 
-    func extract(from lines: [RecognizedLine]) -> Extraction {
-        let candidates = collectCandidates(from: lines).filter { !$0.isNegative }
-        guard let winner = candidates.max(by: { ranksLower($0, than: $1) }) else {
-            return Extraction(money: nil, isLowConfidence: true)
+    private static func collectCandidates(from lines: [RecognizedLine]) -> [Candidate] {
+        lines.enumerated().flatMap { index, line in
+            candidates(in: line.text, lineIndex: index, hasContext: hasTotalContext(at: index, in: lines))
         }
-
-        let money = try? Money(amount: winner.amount, currency: winner.currency ?? .idr)
-        let totalValues = Set(candidates.filter(\.hasTotalContext).map(\.amount))
-        let hasConflictingTotals = totalValues.count > 1
-        let hasWeakWinner = lines[winner.lineIndex].confidence < 0.5
-        return Extraction(money: money, isLowConfidence: money == nil || hasConflictingTotals || hasWeakWinner)
     }
 
-    private func collectCandidates(from lines: [RecognizedLine]) -> [Candidate] {
+    private static func candidates(in text: String, lineIndex: Int, hasContext: Bool) -> [Candidate] {
         var candidates: [Candidate] = []
-        for (index, line) in lines.enumerated() {
-            let text = line.text
-            let hasContext = hasTotalContext(at: index, in: lines)
 
-            if let match = text.firstMatch(of: Self.prefixedAmount),
-               isTokenStart(match.range.lowerBound, in: text)
-            {
-                appendCandidate(
-                    &candidates,
-                    numeric: match.output.2,
-                    currency: currency(for: match.output.1),
-                    lineIndex: index,
-                    hasContext: hasContext,
-                    matchRange: match.range,
-                    text: text
-                )
-            }
-
-            if let match = text.firstMatch(of: Self.suffixedAmount),
-               isTokenStart(match.range.lowerBound, in: text),
-               isTokenEnd(match.range.upperBound, in: text)
-            {
-                appendCandidate(
-                    &candidates,
-                    numeric: match.output.1,
-                    currency: currency(for: match.output.2),
-                    lineIndex: index,
-                    hasContext: hasContext,
-                    matchRange: match.range,
-                    text: text
-                )
-            }
-
-            if let match = text.firstMatch(of: Self.groupedAmount) {
-                appendCandidate(
-                    &candidates,
-                    numeric: match.output.1,
-                    currency: nil,
-                    lineIndex: index,
-                    hasContext: hasContext,
-                    matchRange: match.range,
-                    text: text
-                )
-            }
+        if let match = text.firstMatch(of: prefixedAmount),
+           isTokenStart(match.range.lowerBound, in: text),
+           let candidate = makeCandidate(
+               numeric: match.output.2,
+               currency: currency(for: match.output.1),
+               lineIndex: lineIndex,
+               hasTotalContext: hasContext,
+               matchRange: match.range,
+               text: text
+           )
+        {
+            candidates.append(candidate)
         }
+
+        if let match = text.firstMatch(of: suffixedAmount),
+           isTokenStart(match.range.lowerBound, in: text),
+           isTokenEnd(match.range.upperBound, in: text),
+           let candidate = makeCandidate(
+               numeric: match.output.1,
+               currency: currency(for: match.output.2),
+               lineIndex: lineIndex,
+               hasTotalContext: hasContext,
+               matchRange: match.range,
+               text: text
+           )
+        {
+            candidates.append(candidate)
+        }
+
+        // Deliberately no token-start guard: OCR glues junk prefixes onto numbers
+        // ("-RD21.500"), and the separator-plus-three-digits shape is specific enough.
+        if let match = text.firstMatch(of: groupedAmount),
+           let candidate = makeCandidate(
+               numeric: match.output.1,
+               currency: nil,
+               lineIndex: lineIndex,
+               hasTotalContext: hasContext,
+               matchRange: match.range,
+               text: text
+           )
+        {
+            candidates.append(candidate)
+        }
+
         return candidates
     }
 
-    private func appendCandidate(
-        _ candidates: inout [Candidate],
+    private static func makeCandidate(
         numeric: Substring,
         currency: CurrencyCode?,
         lineIndex: Int,
-        hasContext: Bool,
+        hasTotalContext: Bool,
         matchRange: Range<String.Index>,
         text: String
-    ) {
-        guard let amount = Self.decimal(from: numeric, currency: currency) else { return }
-        candidates.append(
-            Candidate(
-                currency: currency,
-                amount: amount,
-                lineIndex: lineIndex,
-                hasTotalContext: hasContext,
-                isNegative: character(before: matchRange.lowerBound, in: text) == "-"
-            )
+    ) -> Candidate? {
+        guard let amount = decimal(from: numeric, currency: currency) else { return nil }
+        return Candidate(
+            currency: currency,
+            amount: amount,
+            lineIndex: lineIndex,
+            hasTotalContext: hasTotalContext,
+            // A "-" glued to the number marks a discount or refund line, never the charge.
+            isNegative: character(before: matchRange.lowerBound, in: text) == "-"
         )
     }
 
-    /// Ascending rank for `max(by:)`: total-keyword context first, then an explicit
-    /// currency token, then the bottom-most line — totals sit at the end of receipts.
-    private func ranksLower(_ lhs: Candidate, than rhs: Candidate) -> Bool {
+    /// Ascending rank for `max(by:)`: total context, then explicit currency, then the
+    /// bottom-most line — totals sit at the end of a receipt.
+    private static func ranksLower(_ lhs: Candidate, than rhs: Candidate) -> Bool {
         if lhs.hasTotalContext != rhs.hasTotalContext {
             return !lhs.hasTotalContext
         }
@@ -218,19 +211,20 @@ struct ReceiptAmountExtractor: Sendable {
         return lhs.lineIndex < rhs.lineIndex
     }
 
-    private func hasTotalContext(at index: Int, in lines: [RecognizedLine]) -> Bool {
+    private static func hasTotalContext(at index: Int, in lines: [RecognizedLine]) -> Bool {
         if containsTotalKeyword(lines[index].text) {
             return true
         }
+        // OCR often puts the label ("Total", "Payment Details") one line above the number.
         guard index > 0 else { return false }
         return containsTotalKeyword(lines[index - 1].text)
     }
 
-    private func containsTotalKeyword(_ text: String) -> Bool {
+    private static func containsTotalKeyword(_ text: String) -> Bool {
         !Set(ReceiptVocabulary.tokens(in: text)).isDisjoint(with: ReceiptVocabulary.totalKeywords)
     }
 
-    private func currency(for token: Substring) -> CurrencyCode? {
+    private static func currency(for token: Substring) -> CurrencyCode? {
         switch token.lowercased() {
         case "rp", "idr": .idr
         case "€", "eur": .eur
@@ -241,17 +235,19 @@ struct ReceiptAmountExtractor: Sendable {
         }
     }
 
-    private func isTokenStart(_ index: String.Index, in text: String) -> Bool {
+    /// Rejects a match glued to the end of a word, e.g. OCR noise like "AbRp 5.000".
+    private static func isTokenStart(_ index: String.Index, in text: String) -> Bool {
         guard let previous = character(before: index, in: text) else { return true }
         return !previous.isLetter && !previous.isNumber
     }
 
-    private func isTokenEnd(_ index: String.Index, in text: String) -> Bool {
+    /// Rejects a suffix match followed by a letter: "45 kraft" is not 45 SEK.
+    private static func isTokenEnd(_ index: String.Index, in text: String) -> Bool {
         guard index < text.endIndex else { return true }
         return !text[index].isLetter
     }
 
-    private func character(before index: String.Index, in text: String) -> Character? {
+    private static func character(before index: String.Index, in text: String) -> Character? {
         index > text.startIndex ? text[text.index(before: index)] : nil
     }
 }

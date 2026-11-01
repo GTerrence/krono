@@ -1,15 +1,19 @@
+import CoreDomain
 import Foundation
 
-/// Turns raw OCR lines into a `ParsedReceipt` by composing the amount and merchant
-/// extractors. Stateless and Sendable, so AppIntents and the widget can share one.
-struct ReceiptTextParser: Sendable {
-    private let amountExtractor = ReceiptAmountExtractor()
-    private let merchantExtractor = MerchantNameExtractor()
+struct ParsedReceipt: Equatable, Sendable {
+    /// Nil when the receipt exposes no merchant, e.g. bank transfer confirmations.
+    let merchantName: String?
+    let money: Money?
+    /// Weak OCR or conflicting totals: the snippet adds a verification hint instead of blocking the save.
+    let isLowConfidence: Bool
+}
 
-    func parse(_ lines: [RecognizedLine]) -> ParsedReceipt {
-        let extraction = amountExtractor.extract(from: lines)
+enum ReceiptTextParser {
+    static func parse(_ lines: [RecognizedLine]) -> ParsedReceipt {
+        let extraction = ReceiptAmountExtractor.extract(from: lines)
         return ParsedReceipt(
-            merchantName: merchantExtractor.extract(from: lines),
+            merchantName: MerchantNameExtractor.extract(from: lines),
             money: extraction.money,
             isLowConfidence: extraction.isLowConfidence
         )

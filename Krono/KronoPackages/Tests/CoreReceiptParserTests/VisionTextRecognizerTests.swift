@@ -41,7 +41,7 @@ func parsesAndClassifiesSampleReceipts(
     merchantFragment: String
 ) async throws {
     let lines = try await recognizedLines(for: name)
-    let parsed = ReceiptTextParser().parse(lines)
+    let parsed = ReceiptTextParser.parse(lines)
     let category = await CategoryClassifier(embedding: NoEmbedding())
         .classify(merchantName: parsed.merchantName, context: lines.map(\.text))
 
