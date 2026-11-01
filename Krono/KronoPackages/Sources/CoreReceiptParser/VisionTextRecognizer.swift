@@ -1,14 +1,17 @@
 import CoreGraphics
 import Vision
 
-public protocol TextRecognizing: Sendable {
+struct RecognizedLine: Equatable, Sendable {
+    let text: String
+    let confidence: Float
+}
+
+protocol TextRecognizing: Sendable {
     func recognizeText(in image: CGImage) async throws -> [RecognizedLine]
 }
 
-public struct VisionTextRecognizer: TextRecognizing {
-    public init() { }
-
-    public func recognizeText(in image: CGImage) async throws -> [RecognizedLine] {
+struct VisionTextRecognizer: TextRecognizing {
+    func recognizeText(in image: CGImage) async throws -> [RecognizedLine] {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false
