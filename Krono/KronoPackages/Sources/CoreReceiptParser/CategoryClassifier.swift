@@ -37,7 +37,7 @@ struct CategoryClassifier: Sendable {
     func classify(merchantName: String?, context: [String] = []) async -> ExpenseCategory {
         let merchant = merchantName.map(ReceiptVocabulary.normalizedMerchant) ?? ""
 
-        if let remembered = await memory?.mostRecentCategory(forMerchant: merchant) {
+        if !merchant.isEmpty, let remembered = await memory?.mostRecentCategory(forMerchant: merchant) {
             return remembered
         }
 

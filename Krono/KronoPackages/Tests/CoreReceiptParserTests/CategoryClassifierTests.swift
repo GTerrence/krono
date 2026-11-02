@@ -65,6 +65,12 @@ func fallsBackThroughContextAndEmbedding() async {
     let noMerchant = await noEmbedding.classify(merchantName: nil, context: ["E Split Bill"])
     #expect(noMerchant == .others)
 
+    // A stored empty key must not match a receipt without a merchant.
+    let memory = MerchantMemory()
+    await memory.remember("", as: .shopping)
+    let emptyKey = CategoryClassifier(memory: memory, embedding: StubEmbedding(distance: nil))
+    #expect(await emptyKey.classify(merchantName: nil) == .others)
+
     let near = CategoryClassifier(embedding: StubEmbedding(distance: 0.3))
     let viaEmbedding = await near.classify(merchantName: "Gourmet Kitchen")
     #expect(viaEmbedding == .foodAndDrink)

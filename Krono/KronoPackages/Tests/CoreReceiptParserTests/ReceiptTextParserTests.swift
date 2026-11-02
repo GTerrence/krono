@@ -14,6 +14,7 @@ private func lines(_ texts: [String], confidence: Float = 1) -> [RecognizedLine]
     ("Rp 92.200,00", 92200, .idr),
     ("IDR 10,000.00", 10000, .idr),
     ("€2.65", Decimal(string: "2.65")!, .eur),
+    ("€2.5", Decimal(string: "2.5")!, .eur),
     ("EUR 2.65", Decimal(string: "2.65")!, .eur),
     ("EUR 2.300,50", Decimal(string: "2300.50")!, .eur),
     ("S$12.34", Decimal(string: "12.34")!, .sgd),
@@ -34,6 +35,11 @@ func parsesSingleFormatAmounts(text: String, expected: Decimal, currency: Curren
 func selectsWinningAmountByContextCurrencyAndPosition() throws {
     let withSubtotal = ReceiptTextParser.parse(lines(["Subtotal Rp 45.000", "Total Rp 45.500"]))
     #expect(try Money(amount: 45500, currency: .idr) == withSubtotal.money)
+
+    // The grouped digits inside a decimal total are the same amount, not a rival total.
+    let decimalTotal = ReceiptTextParser.parse(lines(["Total €1.234,56"]))
+    #expect(try Money(amount: #require(Decimal(string: "1234.56")), currency: .eur) == decimalTotal.money)
+    #expect(!decimalTotal.isLowConfidence)
 
     // Flattened two-column receipts list the total last as bare groups; negatives never win.
     let flattened = ReceiptTextParser.parse(

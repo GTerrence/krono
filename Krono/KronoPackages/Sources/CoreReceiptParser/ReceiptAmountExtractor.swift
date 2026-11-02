@@ -16,6 +16,8 @@ enum ReceiptAmountExtractor {
         let isNegative: Bool
     }
 
+    /// `Regex` is not `Sendable`, so Swift 6 rejects a plain `static let`; the patterns never
+    /// change, and one shared copy avoids rebuilding them on every parse.
     private nonisolated(unsafe) static let prefixedAmount = Regex {
         Capture {
             ChoiceOf {
@@ -115,13 +117,13 @@ enum ReceiptAmountExtractor {
         }
         let separator = String(numeric[separatorIndex])
         let tailCount = numeric.distance(from: numeric.index(after: separatorIndex), to: numeric.endIndex)
-        // One separator is decimal only when its tail fits the currency's minor units ("€2.65");
-        // otherwise it groups thousands ("Rp66.000", "¥1,200", and bare "218.000" with no currency).
+        // Three trailing digits are a thousands group ("Rp66.000", "¥1,200"); a tail within the
+        // currency's minor units is decimal ("€2.65", and OCR-shortened "€2.5").
         let minorUnitDigits = currency?.minorUnitDigits ?? 0
-        if tailCount == minorUnitDigits, tailCount > 0 {
-            return Decimal(string: numeric.replacingOccurrences(of: separator, with: "."))
+        if tailCount == 0 || tailCount == 3 || tailCount > minorUnitDigits {
+            return Decimal(string: numeric.replacingOccurrences(of: separator, with: ""))
         }
-        return Decimal(string: numeric.replacingOccurrences(of: separator, with: ""))
+        return Decimal(string: numeric.replacingOccurrences(of: separator, with: "."))
     }
 
     private static func collectCandidates(from lines: [RecognizedLine]) -> [Candidate] {
@@ -132,6 +134,7 @@ enum ReceiptAmountExtractor {
 
     private static func candidates(in text: String, lineIndex: Int, hasContext: Bool) -> [Candidate] {
         var candidates: [Candidate] = []
+        var claimedRanges: [Range<String.Index>] = []
 
         if let match = text.firstMatch(of: prefixedAmount),
            isTokenStart(match.range.lowerBound, in: text),
@@ -145,6 +148,7 @@ enum ReceiptAmountExtractor {
            )
         {
             candidates.append(candidate)
+            claimedRanges.append(match.range)
         }
 
         if let match = text.firstMatch(of: suffixedAmount),
@@ -160,21 +164,27 @@ enum ReceiptAmountExtractor {
            )
         {
             candidates.append(candidate)
+            claimedRanges.append(match.range)
         }
 
-        // Deliberately no token-start guard: OCR glues junk prefixes onto numbers
-        // ("-RD21.500"), and the separator-plus-three-digits shape is specific enough.
-        if let match = text.firstMatch(of: groupedAmount),
-           let candidate = makeCandidate(
-               numeric: match.output.1,
-               currency: nil,
-               lineIndex: lineIndex,
-               hasTotalContext: hasContext,
-               matchRange: match.range,
-               text: text
-           )
-        {
-            candidates.append(candidate)
+        // A grouped match inside an already-parsed amount is the same number counted twice, and
+        // would otherwise look like a conflicting total ("Total €1.234,56" → 1234.56 and 1234).
+        // Deliberately no token-start guard: OCR glues junk prefixes onto numbers ("-RD21.500").
+        for match in text.matches(of: groupedAmount) {
+            if claimedRanges.contains(where: { $0.overlaps(match.range) }) {
+                continue
+            }
+            if let candidate = makeCandidate(
+                numeric: match.output.1,
+                currency: nil,
+                lineIndex: lineIndex,
+                hasTotalContext: hasContext,
+                matchRange: match.range,
+                text: text
+            ) {
+                candidates.append(candidate)
+            }
+            break
         }
 
         return candidates
