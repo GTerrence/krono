@@ -22,6 +22,15 @@ public final class TransactionEntity {
         isVerified = transaction.isVerified
     }
 
+    public func update(from transaction: Transaction) {
+        merchantName = transaction.merchantName
+        amount = transaction.money.amount
+        currency = transaction.money.currency
+        category = transaction.category
+        createdAt = transaction.createdAt
+        isVerified = transaction.isVerified
+    }
+
     public func makeTransaction() throws -> Transaction {
         try Transaction(
             id: id,
