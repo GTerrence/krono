@@ -1,12 +1,14 @@
 import CoreDomain
 import Foundation
 
-struct ParsedReceipt: Equatable, Sendable {
+public struct ParsedReceipt: Equatable, Sendable {
     /// Nil when the receipt exposes no merchant, e.g. bank transfer confirmations.
-    let merchantName: String?
-    let money: Money?
+    public let merchantName: String?
+    public let money: Money?
+    /// Nil until `CategoryClassifier` runs; the text parser alone cannot categorize.
+    public let category: ExpenseCategory?
     /// Weak OCR or conflicting totals: the snippet adds a verification hint instead of blocking the save.
-    let isLowConfidence: Bool
+    public let isLowConfidence: Bool
 }
 
 enum ReceiptTextParser {
@@ -15,6 +17,7 @@ enum ReceiptTextParser {
         return ParsedReceipt(
             merchantName: MerchantNameExtractor.extract(from: lines),
             money: extraction.money,
+            category: nil,
             isLowConfidence: extraction.isLowConfidence
         )
     }

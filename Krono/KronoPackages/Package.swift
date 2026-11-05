@@ -10,7 +10,7 @@ let package = Package(
         // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
             name: "KronoPackages",
-            targets: ["CoreDomain", "CoreCurrencyEngine", "CorePersistence"]
+            targets: ["CoreDomain", "CoreCurrencyEngine", "CorePersistence", "CoreReceiptParser"]
         ),
     ],
     targets: [

@@ -40,13 +40,12 @@ func parsesAndClassifiesSampleReceipts(
     expectedCategory: ExpenseCategory,
     merchantFragment: String
 ) async throws {
-    let lines = try await recognizedLines(for: name)
-    let parsed = ReceiptTextParser.parse(lines)
-    let category = await CategoryClassifier(embedding: NoEmbedding())
-        .classify(merchantName: parsed.merchantName, context: lines.map(\.text))
+    let url = try #require(Bundle.module.url(forResource: name, withExtension: "png"))
+    let scanner = ReceiptScanner(classifier: CategoryClassifier(embedding: NoEmbedding()))
+    let receipt = try await scanner.scan(imageData: Data(contentsOf: url))
 
-    #expect(try Money(amount: expectedAmount, currency: .idr) == parsed.money)
-    #expect(!parsed.isLowConfidence)
-    #expect(category == expectedCategory)
-    #expect(parsed.merchantName?.contains(merchantFragment) == true)
+    #expect(try Money(amount: expectedAmount, currency: .idr) == receipt.money)
+    #expect(!receipt.isLowConfidence)
+    #expect(receipt.category == expectedCategory)
+    #expect(receipt.merchantName?.contains(merchantFragment) == true)
 }
