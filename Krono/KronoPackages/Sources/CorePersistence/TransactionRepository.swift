@@ -35,6 +35,11 @@ public final class TransactionRepository {
         refresh()
     }
 
+    public func mostRecentCategory(where matches: (String) -> Bool) throws -> ExpenseCategory? {
+        let descriptor = FetchDescriptor<TransactionEntity>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        return try context.fetch(descriptor).first(where: { matches($0.merchantName) })?.category
+    }
+
     private func refresh() {
         let descriptor = FetchDescriptor<TransactionEntity>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
         guard let entities = try? context.fetch(descriptor) else { return }

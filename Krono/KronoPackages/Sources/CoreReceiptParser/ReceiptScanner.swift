@@ -6,8 +6,8 @@ public struct ReceiptScanner: Sendable {
     private let recognizer: any TextRecognizing
     private let classifier: CategoryClassifier
 
-    public init() {
-        self.init(classifier: CategoryClassifier())
+    public init(merchantMemory: (any MerchantCategoryMemory)? = nil) {
+        self.init(classifier: CategoryClassifier(memory: merchantMemory))
     }
 
     init(

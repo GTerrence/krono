@@ -3,7 +3,7 @@ import Foundation
 
 /// Tier-1 source of truth: the last category the user accepted for this merchant. Storage
 /// implementations key on `ReceiptVocabulary.normalizedMerchant(_:)`.
-protocol MerchantCategoryMemory: Sendable {
+public protocol MerchantCategoryMemory: Sendable {
     func mostRecentCategory(forMerchant merchantName: String) async -> ExpenseCategory?
 }
 
