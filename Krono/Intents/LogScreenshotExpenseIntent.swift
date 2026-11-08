@@ -1,14 +1,16 @@
 import AppIntents
 import CoreDomain
+import CorePersistence
 import CoreReceiptParser
 import Foundation
 import UniformTypeIdentifiers
 
 struct LogScreenshotExpenseIntent: AppIntent {
     static let title: LocalizedStringResource = "Log Screenshot Expense"
-    static let description = IntentDescription("Reads a payment screenshot and logs its amount and merchant.")
+    static let description = IntentDescription("Reads a payment screenshot, confirms the expense, and saves it.")
 
     @Parameter(title: "Screenshot", supportedContentTypes: [.image]) var screenshot: IntentFile
+    @Parameter(title: "Merchant", requestValueDialog: "What's the merchant?") var merchant: String?
 
     private static func formatted(_ money: Money) -> String {
         let amount = money.amount.formatted(
@@ -20,7 +22,11 @@ struct LogScreenshotExpenseIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let receipt = try await ReceiptScanner().scan(imageData: screenshot.data)
+        let repository = try await MainActor.run {
+            try TransactionRepository(container: TransactionStore.makeContainer())
+        }
+        let receipt = try await ReceiptScanner(merchantMemory: RepositoryMerchantCategoryMemory(repository: repository))
+            .scan(imageData: screenshot.data)
         guard let money = receipt.money else {
             return .result(dialog: "I couldn't find an amount in that screenshot.")
         }
@@ -28,9 +34,25 @@ struct LogScreenshotExpenseIntent: AppIntent {
             return .result(dialog: "Only IDR receipts are supported right now.")
         }
 
-        let merchant = receipt.merchantName ?? "Unknown merchant"
-        let category = (receipt.category ?? .others).displayName
-        let verification = receipt.isLowConfidence ? " (please verify)" : ""
-        return .result(dialog: "\(Self.formatted(money)) at \(merchant) · \(category)\(verification)")
+        let merchantName: String = if let found = receipt.merchantName {
+            found
+        } else {
+            try await $merchant.requestValue("What's the merchant?")
+        }
+        let category = receipt.category ?? .others
+        try await requestConfirmation(
+            actionName: .add,
+            dialog: "Save this expense?",
+            snippetIntent: ReceiptConfirmationSnippetIntent(
+                merchant: merchantName,
+                amount: Self.formatted(money),
+                categoryName: category.displayName,
+                symbolName: category.symbolName,
+                needsVerification: receipt.isLowConfidence
+            )
+        )
+        let transaction = Transaction(merchantName: merchantName, money: money, category: category, isVerified: true)
+        try await MainActor.run { try repository.save(transaction) }
+        return .result(dialog: "Saved \(Self.formatted(money)) at \(merchantName).")
     }
 }

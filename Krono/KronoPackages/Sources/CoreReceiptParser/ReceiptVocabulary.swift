@@ -1,7 +1,7 @@
 import CoreDomain
 import Foundation
 
-enum ReceiptVocabulary {
+public enum ReceiptVocabulary {
     /// Words marking a line, or the line directly above it, as the receipt total.
     static let totalKeywords: Set = [
         "total", "tagihan", "jumlah", "bayar", "dibayar", "paid", "payment", "amount",
@@ -81,20 +81,20 @@ enum ReceiptVocabulary {
         "utility": .bills,
     ]
 
+    public static func normalizedMerchant(_ name: String) -> String {
+        name.folding(options: .diacriticInsensitive, locale: nil)
+            .lowercased()
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
     /// "ShopeeFood" stays one token so compound brand keywords can match it.
     static func tokens(in text: String) -> [String] {
         text.folding(options: .diacriticInsensitive, locale: nil)
             .lowercased()
             .split { !$0.isLetter && !$0.isNumber }
             .map(String.init)
-    }
-
-    static func normalizedMerchant(_ name: String) -> String {
-        name.folding(options: .diacriticInsensitive, locale: nil)
-            .lowercased()
-            .components(separatedBy: .whitespacesAndNewlines)
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
     }
 
     static func isChromeLine(_ text: String) -> Bool {
