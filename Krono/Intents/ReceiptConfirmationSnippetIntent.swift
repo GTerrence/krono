@@ -5,11 +5,21 @@ import SwiftUI
 struct ReceiptConfirmationSnippetIntent: SnippetIntent {
     static let title: LocalizedStringResource = "Receipt Confirmation"
 
-    var merchant = ""
-    var amount = ""
-    var categoryName = ""
-    var symbolName = ""
-    var needsVerification = false
+    @Parameter(title: "Merchant", default: "") var merchant: String
+    @Parameter(title: "Amount", default: "") var amount: String
+    @Parameter(title: "Category", default: "") var categoryName: String
+    @Parameter(title: "Symbol", default: "") var symbolName: String
+    @Parameter(title: "Needs Verification", default: false) var needsVerification: Bool
+
+    init() { }
+
+    init(merchant: String, amount: String, categoryName: String, symbolName: String, needsVerification: Bool) {
+        self.merchant = merchant
+        self.amount = amount
+        self.categoryName = categoryName
+        self.symbolName = symbolName
+        self.needsVerification = needsVerification
+    }
 
     func perform() async throws -> some IntentResult & ShowsSnippetView {
         .result(view: ReceiptConfirmationView(
