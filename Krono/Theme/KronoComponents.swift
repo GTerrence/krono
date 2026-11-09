@@ -131,43 +131,31 @@ public extension View {
     }
 }
 
+public extension Decimal {
+    func formattedCurrency(code: String = "IDR") -> String {
+        let localeIdentifier = switch code.uppercased() {
+        case "IDR": "id_ID"
+        case "JPY": "ja_JP"
+        case "EUR": "de_DE"
+        case "SGD": "en_SG"
+        case "SEK": "sv_SE"
+        default: "en_US"
+        }
+
+        return formatted(
+            .currency(code: code)
+                .locale(Locale(identifier: localeIdentifier))
+        )
+    }
+}
+
 public struct CurrencyText: View {
     public let amount: Decimal
     public let currencyCode: String
     public var isHero: Bool
 
     private var formattedString: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = currencyCode
-
-        switch currencyCode {
-        case "IDR":
-            formatter.currencySymbol = "Rp "
-            formatter.maximumFractionDigits = 0
-            formatter.minimumFractionDigits = 0
-        case "JPY":
-            formatter.currencySymbol = "¥"
-            formatter.maximumFractionDigits = 0
-            formatter.minimumFractionDigits = 0
-        case "EUR":
-            formatter.currencySymbol = "€ "
-            formatter.maximumFractionDigits = 2
-            formatter.minimumFractionDigits = 2
-        case "SGD":
-            formatter.currencySymbol = "S$ "
-            formatter.maximumFractionDigits = 2
-            formatter.minimumFractionDigits = 2
-        case "SEK":
-            formatter.currencySymbol = "kr "
-            formatter.maximumFractionDigits = 2
-            formatter.minimumFractionDigits = 2
-        default:
-            formatter.maximumFractionDigits = 2
-            formatter.minimumFractionDigits = 2
-        }
-
-        return formatter.string(from: amount as NSDecimalNumber) ?? "\(amount)"
+        amount.formattedCurrency(code: currencyCode)
     }
 
     private var heroFont: Font {

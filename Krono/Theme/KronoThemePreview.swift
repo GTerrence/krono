@@ -19,7 +19,7 @@ struct KronoThemePreview: View {
                             .font(.kronoSubheadline)
                             .foregroundStyle(Color.labelSecondary)
 
-                        CurrencyText(amount: Decimal(1_450_000), currencyCode: "IDR", isHero: true)
+                        CurrencyText(amount: Decimal(1_450_000), currencyCode: "JPY", isHero: true)
 
                         Text("Extended figure (downscales when > 8 digits):")
                             .font(.kronoFootnote)
