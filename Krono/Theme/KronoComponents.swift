@@ -5,6 +5,7 @@
 //  Created by Antigravity on 11/09/26.
 //
 
+import CoreDomain
 import SwiftUI
 
 public struct KronoPrimaryButtonStyle: ButtonStyle {
@@ -133,19 +134,26 @@ public extension View {
 
 public extension Decimal {
     func formattedCurrency(code: String = "IDR") -> String {
-        let localeIdentifier = switch code.uppercased() {
-        case "IDR": "id_ID"
-        case "JPY": "ja_JP"
-        case "EUR": "de_DE"
-        case "SGD": "en_SG"
-        case "SEK": "sv_SE"
-        default: "en_US"
+        guard let currency = CurrencyCode(rawValue: code.uppercased()) else {
+            return formatted(
+                .currency(code: code)
+                    .locale(Locale(identifier: "en_US"))
+            )
         }
 
-        return formatted(
-            .currency(code: code)
-                .locale(Locale(identifier: localeIdentifier))
-        )
+        return formatted(currency.currencyFormatStyle)
+    }
+
+    func formattedAmount(code: String = "IDR") -> String {
+        guard let currency = CurrencyCode(rawValue: code.uppercased()) else {
+            return formatted(
+                .number
+                    .locale(Locale(identifier: "en_US"))
+                    .precision(.fractionLength(2))
+            )
+        }
+
+        return formatted(currency.amountFormatStyle)
     }
 }
 

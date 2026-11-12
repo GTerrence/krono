@@ -12,7 +12,8 @@ struct ContentView: View {
         LedgerView(
             periodTitle: LedgerMockData.periodTitle,
             summary: LedgerMockData.summary,
-            sections: LedgerMockData.sections
+            sections: LedgerMockData.sections,
+            marketRateText: LedgerMockData.marketRateText
         )
     }
 }

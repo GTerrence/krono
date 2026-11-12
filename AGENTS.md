@@ -23,6 +23,7 @@ Krono is an iOS expense tracker plus a standalone local Swift package for domain
 - Follow Apple HIG with native components and SF Symbols 6; do not introduce a custom design language.
 - Use semantic system colors such as `systemGroupedBackground`; never hardcode light/dark colors. Every screen must work in both appearances.
 - Render all currency numbers with `.font(.system(.title, design: .rounded).monospacedDigit())`.
+- Prefer stack spacing over padding for gaps between sibling views. Express layout rhythm with `VStack(spacing:)` / `HStack(spacing:)` and nested stacks; reserve padding for insets between content and its container. Prefer `VStack(spacing: 12) { VStack(spacing: 20) { A; B }; C }` over `VStack(spacing: 12) { A.padding(.bottom, 8); B; C }`.
 
 ## Layout
 
