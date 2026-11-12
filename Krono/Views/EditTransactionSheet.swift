@@ -40,29 +40,9 @@ struct EditTransactionSheet: View {
     let transaction: CoreDomain.Transaction
     let conversions: [Money]
     var marketRateText: String?
-    var onCancel: () -> Void
-    var onSave: (CoreDomain.Transaction) -> Void
-    var onDelete: (CoreDomain.Transaction.ID) -> Void
 
     private var isMerchantNameEmpty: Bool {
         merchantName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private var updatedTransaction: CoreDomain.Transaction {
-        CoreDomain.Transaction(
-            id: transaction.id,
-            merchantName: merchantName.trimmingCharacters(in: .whitespacesAndNewlines),
-            money: (try? Money(amount: amount, currency: transaction.money.currency)) ?? transaction.money,
-            category: category,
-            createdAt: createdAt,
-            isVerified: transaction.isVerified
-        )
-    }
-
-    private var amountFormat: Decimal.FormatStyle {
-        .number
-            .locale(transaction.money.currency.formattingLocale)
-            .precision(.fractionLength(transaction.money.currency.minorUnitDigits))
     }
 
     private var availableCurrencies: [CurrencyCode] {
@@ -77,10 +57,6 @@ struct EditTransactionSheet: View {
         availableCurrencies.map { currency in
             CurrencyOption(code: currency, title: "\(currency.rawValue) (\(currency.symbol))")
         }
-    }
-
-    private var selectedCurrencyName: String {
-        Locale.current.localizedString(forCurrencyCode: baseCurrency.rawValue) ?? baseCurrency.rawValue
     }
 
     private var selectedConversion: Money? {
@@ -119,17 +95,11 @@ struct EditTransactionSheet: View {
     init(
         transaction: CoreDomain.Transaction,
         conversions: [Money] = [],
-        marketRateText: String? = nil,
-        onCancel: @escaping () -> Void = { },
-        onSave: @escaping (CoreDomain.Transaction) -> Void = { _ in },
-        onDelete: @escaping (CoreDomain.Transaction.ID) -> Void = { _ in }
+        marketRateText: String? = nil
     ) {
         self.transaction = transaction
         self.conversions = conversions
         self.marketRateText = marketRateText
-        self.onCancel = onCancel
-        self.onSave = onSave
-        self.onDelete = onDelete
         _merchantName = State(initialValue: transaction.merchantName)
         _amount = State(initialValue: transaction.money.amount)
         _category = State(initialValue: transaction.category)
@@ -139,7 +109,9 @@ struct EditTransactionSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: KronoTheme.Spacing.sm) {
+            header
+
             ScrollView {
                 VStack(alignment: .leading, spacing: KronoTheme.Spacing.xl) {
                     amountCard
@@ -154,31 +126,39 @@ struct EditTransactionSheet: View {
 
                     deleteButton
                 }
-                .padding(KronoTheme.Spacing.margin)
+                .padding(.horizontal, KronoTheme.Spacing.margin)
                 .padding(.bottom, KronoTheme.Spacing.xl)
             }
-            .background(Color.canvasBackground)
-            .navigationTitle("Edit Transaction")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        onCancel()
-                        dismiss()
-                    }
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        onSave(updatedTransaction)
-                        dismiss()
-                    }
-                    .font(.kronoHeadline)
-                    .disabled(isMerchantNameEmpty)
-                }
-            }
-            .tint(Color.brandPrimary)
         }
+        .background(Color.canvasBackground)
+        .tint(Color.brandPrimary)
+    }
+
+    private var header: some View {
+        ZStack {
+            Text("Edit Transaction")
+                .kronoTextStyle(.headline)
+                .foregroundStyle(Color.labelPrimary)
+
+            HStack {
+                Button("Cancel") {
+                    dismiss()
+                }
+                .kronoTextStyle(.body)
+                .foregroundStyle(Color.brandPrimary)
+
+                Spacer()
+
+                Button("Done") {
+                    dismiss()
+                }
+                .kronoTextStyle(.headline)
+                .foregroundStyle(isMerchantNameEmpty ? Color.labelTertiary : Color.brandPrimary)
+                .disabled(isMerchantNameEmpty)
+            }
+        }
+        .padding(.horizontal, KronoTheme.Spacing.margin)
+        .padding(.vertical, KronoTheme.Spacing.md)
     }
 
     private var amountCard: some View {
@@ -198,7 +178,7 @@ struct EditTransactionSheet: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 } else {
-                    TextField("0", value: $amount, format: amountFormat)
+                    TextField("0", value: $amount, format: transaction.money.currency.amountFormatStyle)
                         .kronoTextStyle(.numericHeroMobile)
                         .foregroundStyle(Color.labelPrimary)
                         .multilineTextAlignment(.center)
@@ -345,7 +325,7 @@ struct EditTransactionSheet: View {
 
                     Spacer()
 
-                    Text("Selected: \(selectedCurrencyName)")
+                    Text("Selected: \(baseCurrency.localizedName)")
                         .kronoTextStyle(.caption1)
                         .foregroundStyle(Color.labelSecondary)
                 }
@@ -404,7 +384,6 @@ struct EditTransactionSheet: View {
 
     private var deleteButton: some View {
         Button(role: .destructive) {
-            onDelete(transaction.id)
             dismiss()
         } label: {
             Label("Delete Expense", systemImage: "trash")

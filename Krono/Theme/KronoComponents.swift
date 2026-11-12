@@ -134,24 +134,26 @@ public extension View {
 
 public extension Decimal {
     func formattedCurrency(code: String = "IDR") -> String {
-        let currency = CurrencyCode(rawValue: code.uppercased())
-        let locale = currency?.formattingLocale ?? Locale(identifier: "en_US")
+        guard let currency = CurrencyCode(rawValue: code.uppercased()) else {
+            return formatted(
+                .currency(code: code)
+                    .locale(Locale(identifier: "en_US"))
+            )
+        }
 
-        return formatted(
-            .currency(code: code)
-                .locale(locale)
-        )
+        return formatted(currency.currencyFormatStyle)
     }
 
     func formattedAmount(code: String = "IDR") -> String {
-        let currency = CurrencyCode(rawValue: code.uppercased())
-        let locale = currency?.formattingLocale ?? Locale(identifier: "en_US")
+        guard let currency = CurrencyCode(rawValue: code.uppercased()) else {
+            return formatted(
+                .number
+                    .locale(Locale(identifier: "en_US"))
+                    .precision(.fractionLength(2))
+            )
+        }
 
-        return formatted(
-            .number
-                .locale(locale)
-                .precision(.fractionLength(currency?.minorUnitDigits ?? 2))
-        )
+        return formatted(currency.amountFormatStyle)
     }
 }
 
