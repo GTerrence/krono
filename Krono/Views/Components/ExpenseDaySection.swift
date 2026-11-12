@@ -10,11 +10,13 @@ struct LedgerDaySection: Identifiable {
     let id: String
     let title: String
     let total: Money
-    let items: [ExpenseRowItem]
+    let items: [CoreDomain.Transaction]
+    let conversions: [CoreDomain.Transaction.ID: [Money]]
 }
 
 struct ExpenseDaySection: View {
     let section: LedgerDaySection
+    var onItemTap: (CoreDomain.Transaction) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: KronoTheme.Spacing.sm) {
@@ -28,12 +30,22 @@ struct ExpenseDaySection: View {
             }
 
             VStack(spacing: 0) {
-                ForEach(Array(section.items.enumerated()), id: \.element.id) { index, item in
+                ForEach(Array(section.items.enumerated()), id: \.element.id) { index, transaction in
                     if index > 0 {
                         Divider()
                             .padding(.leading, 72)
                     }
-                    ExpenseRow(item: item)
+
+                    Button {
+                        onItemTap(transaction)
+                    } label: {
+                        ExpenseRow(
+                            transaction: transaction,
+                            conversions: section.conversions[transaction.id] ?? []
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             .insetGroupedCard(padding: 0)

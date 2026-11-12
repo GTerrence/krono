@@ -8,10 +8,13 @@ import SwiftUI
 
 struct LedgerView: View {
     @State private var selectedCurrency: CurrencyCode = .idr
+    @State private var selectedTransaction: CoreDomain.Transaction?
+    @State private var selectedConversions: [Money] = []
 
     let periodTitle: String
     let summary: SpendingSummary
     let sections: [LedgerDaySection]
+    var marketRateText: String?
     var onCalendarTap: () -> Void = { }
     var onNewExpenseTap: () -> Void = { }
 
@@ -31,7 +34,10 @@ struct LedgerView: View {
                     SpendingSummaryCard(summary: summary, selectedCurrency: $selectedCurrency)
 
                     ForEach(sections) { section in
-                        ExpenseDaySection(section: section)
+                        ExpenseDaySection(section: section) { transaction in
+                            selectedConversions = section.conversions[transaction.id] ?? []
+                            selectedTransaction = transaction
+                        }
                     }
 
                     Button(action: onNewExpenseTap) {
@@ -52,6 +58,16 @@ struct LedgerView: View {
                 }
             }
         }
+        .sheet(item: $selectedTransaction) { transaction in
+            EditTransactionSheet(
+                transaction: transaction,
+                conversions: selectedConversions,
+                marketRateText: marketRateText
+            )
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+            .presentationBackground(Color.canvasBackground)
+        }
     }
 }
 
@@ -59,6 +75,7 @@ struct LedgerView: View {
     LedgerView(
         periodTitle: LedgerMockData.periodTitle,
         summary: LedgerMockData.summary,
-        sections: LedgerMockData.sections
+        sections: LedgerMockData.sections,
+        marketRateText: LedgerMockData.marketRateText
     )
 }

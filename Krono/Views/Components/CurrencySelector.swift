@@ -20,6 +20,8 @@ struct CurrencySelector: View {
 
     @Binding var selection: CurrencyCode
 
+    var isFullWidth = false
+
     var body: some View {
         Picker("Currency", selection: $selection) {
             ForEach(options) { option in
@@ -28,6 +30,6 @@ struct CurrencySelector: View {
             }
         }
         .pickerStyle(.segmented)
-        .fixedSize()
+        .fixedSize(horizontal: !isFullWidth, vertical: !isFullWidth)
     }
 }
