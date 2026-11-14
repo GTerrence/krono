@@ -6,7 +6,11 @@
 import CoreDomain
 import SwiftUI
 
-struct LedgerDaySection: Identifiable {
+struct LedgerDaySection: Identifiable, Equatable, Sendable, RedactedPlaceholderProviding {
+    static var placeholder: LedgerDaySection {
+        LedgerMockData.sections[0]
+    }
+
     let id: String
     let title: String
     let total: Money

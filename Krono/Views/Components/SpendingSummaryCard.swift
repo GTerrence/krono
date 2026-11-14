@@ -6,7 +6,11 @@
 import CoreDomain
 import SwiftUI
 
-struct SpendingSummary {
+struct SpendingSummary: Equatable, Sendable, RedactedPlaceholderProviding {
+    static var placeholder: SpendingSummary {
+        LedgerMockData.summary
+    }
+
     let todaySpend: Money
     let currencyOptions: [CurrencyOption]
     let weeklyVelocity: [DailySpend]

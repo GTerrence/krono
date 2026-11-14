@@ -1,0 +1,152 @@
+//
+//  LedgerViewModel.swift
+//  Krono
+//
+
+import Combine
+import CoreCurrencyEngine
+import CoreDomain
+import CorePersistence
+import Foundation
+import Observation
+
+@Observable
+@MainActor
+final class LedgerViewModel {
+    private(set) var summaryState: FetchState<SpendingSummary> = .loading
+    private(set) var sectionsState: FetchState<[LedgerDaySection]> = .loading
+    private(set) var selectedMonth: Date
+    private(set) var marketRateText: String?
+    private(set) var selectedConversions: [Money] = []
+
+    var selectedTransaction: CoreDomain.Transaction?
+    var selectedCurrency: CurrencyCode = .idr {
+        didSet {
+            guard selectedCurrency != oldValue, hasLoaded else { return }
+            summaryTask?.cancel()
+            summaryTask = Task { await rebuildSummary() }
+        }
+    }
+
+    private let repository: TransactionRepository
+    private let currencyStore: CurrencyStore
+    private let calendar: Calendar
+    private let now: () -> Date
+
+    private var cancellable: AnyCancellable?
+    private var summaryTask: Task<Void, Never>?
+    private var sectionsTask: Task<Void, Never>?
+    private var latestTransactions: [CoreDomain.Transaction] = []
+    private var hasLoaded = false
+
+    var periodTitle: String {
+        LedgerSnapshotBuilder.periodTitle(for: selectedMonth)
+    }
+
+    init(
+        repository: TransactionRepository,
+        currencyStore: CurrencyStore,
+        selectedMonth: Date = Date(),
+        calendar: Calendar = .current,
+        now: @escaping () -> Date = { Date() }
+    ) {
+        self.repository = repository
+        self.currencyStore = currencyStore
+        self.selectedMonth = calendar.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
+        self.calendar = calendar
+        self.now = now
+
+        cancellable = repository.transactionsPublisher
+            .sink { [weak self] transactions in
+                guard let self else { return }
+                latestTransactions = transactions
+                guard hasLoaded else { return }
+
+                summaryTask?.cancel()
+                sectionsTask?.cancel()
+                summaryTask = Task { await self.rebuildSummary() }
+                sectionsTask = Task { await self.rebuildSections() }
+            }
+    }
+
+    func load() async {
+        guard !hasLoaded else { return }
+        hasLoaded = true
+        await reloadAll()
+    }
+
+    func retry() {
+        Task {
+            await reloadAll()
+        }
+    }
+
+    func selectMonth(_ month: Date) {
+        let normalized = calendar.dateInterval(of: .month, for: month)?.start ?? month
+        guard !calendar.isDate(normalized, equalTo: selectedMonth, toGranularity: .month) else { return }
+        selectedMonth = normalized
+        guard hasLoaded else { return }
+        sectionsTask?.cancel()
+        sectionsTask = Task { await rebuildSections() }
+    }
+
+    func selectTransaction(_ transaction: CoreDomain.Transaction, in section: LedgerDaySection) {
+        selectedConversions = section.conversions[transaction.id] ?? []
+        selectedTransaction = transaction
+    }
+
+    func onCalendarTap() { }
+
+    func onNewExpenseTap() { }
+
+    private func reloadAll() async {
+        summaryTask?.cancel()
+        sectionsTask?.cancel()
+
+        if summaryState.value == nil {
+            summaryState = .loading
+        }
+        if sectionsState.value == nil {
+            sectionsState = .loading
+        }
+
+        let summaryRebuild = Task { await rebuildSummary() }
+        let sectionsRebuild = Task { await rebuildSections() }
+        summaryTask = summaryRebuild
+        sectionsTask = sectionsRebuild
+
+        await summaryRebuild.value
+        await sectionsRebuild.value
+    }
+
+    private func rebuildSummary() async {
+        async let summary = LedgerSnapshotBuilder.buildSummary(
+            from: latestTransactions,
+            selectedCurrency: selectedCurrency,
+            currencyStore: currencyStore,
+            now: now(),
+            calendar: calendar
+        )
+        async let rateText = LedgerSnapshotBuilder.buildMarketRateText(
+            for: selectedCurrency,
+            currencyStore: currencyStore
+        )
+
+        let (resolvedSummary, resolvedRateText) = await (summary, rateText)
+        guard !Task.isCancelled else { return }
+        summaryState = .loaded(resolvedSummary)
+        marketRateText = resolvedRateText
+    }
+
+    private func rebuildSections() async {
+        let sections = await LedgerSnapshotBuilder.buildSections(
+            from: latestTransactions,
+            selectedMonth: selectedMonth,
+            currencyStore: currencyStore,
+            now: now(),
+            calendar: calendar
+        )
+        guard !Task.isCancelled else { return }
+        sectionsState = .loaded(sections)
+    }
+}

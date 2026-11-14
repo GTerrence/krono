@@ -7,16 +7,11 @@ import CoreDomain
 import SwiftUI
 
 struct LedgerView: View {
-    @State private var selectedCurrency: CurrencyCode = .idr
-    @State private var selectedTransaction: CoreDomain.Transaction?
-    @State private var selectedConversions: [Money] = []
+    @State private var viewModel: LedgerViewModel
 
-    let periodTitle: String
-    let summary: SpendingSummary
-    let sections: [LedgerDaySection]
-    var marketRateText: String?
-    var onCalendarTap: () -> Void = { }
-    var onNewExpenseTap: () -> Void = { }
+    init(viewModel: LedgerViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
 
     var body: some View {
         NavigationStack {
@@ -26,24 +21,47 @@ struct LedgerView: View {
                         Text("Ledger")
                             .kronoTextStyle(.headingLarge)
                         Spacer()
-                        Text(periodTitle)
+                        Text(viewModel.periodTitle)
                             .kronoTextStyle(.subheadline)
                             .foregroundStyle(Color.labelSecondary)
                     }
 
-                    SpendingSummaryCard(summary: summary, selectedCurrency: $selectedCurrency)
+                    FetchStateView(
+                        state: viewModel.summaryState,
+                        isEmpty: { _ in false },
+                        retryAction: { viewModel.retry() }
+                    ) { summary in
+                        SpendingSummaryCard(summary: summary, selectedCurrency: $viewModel.selectedCurrency)
+                    }
 
-                    ForEach(sections) { section in
-                        ExpenseDaySection(section: section) { transaction in
-                            selectedConversions = section.conversions[transaction.id] ?? []
-                            selectedTransaction = transaction
+                    FetchStateView(
+                        state: viewModel.sectionsState,
+                        retryAction: { viewModel.retry() },
+                        emptyContent: {
+                            DefaultEmptyStateView(
+                                systemImage: "tray",
+                                title: "No Expenses Yet",
+                                description: "Tap New Expense Entry or trigger Back Tap on a payment screenshot to log one.",
+                                actionTitle: "New Expense Entry",
+                                action: { viewModel.onNewExpenseTap() }
+                            )
+                        }
+                    ) { sections in
+                        VStack(alignment: .leading, spacing: KronoTheme.Spacing.xl) {
+                            ForEach(sections) { section in
+                                ExpenseDaySection(section: section) { transaction in
+                                    viewModel.selectTransaction(transaction, in: section)
+                                }
+                            }
+
+                            Button {
+                                viewModel.onNewExpenseTap()
+                            } label: {
+                                Label("New Expense Entry", systemImage: "plus.circle")
+                            }
+                            .buttonStyle(.kronoSecondary)
                         }
                     }
-
-                    Button(action: onNewExpenseTap) {
-                        Label("New Expense Entry", systemImage: "plus.circle")
-                    }
-                    .buttonStyle(.kronoSecondary)
                 }
                 .padding(KronoTheme.Spacing.margin)
             }
@@ -52,17 +70,22 @@ struct LedgerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(action: onCalendarTap) {
+                    Button {
+                        viewModel.onCalendarTap()
+                    } label: {
                         Image(systemName: "calendar")
                     }
                 }
             }
         }
-        .sheet(item: $selectedTransaction) { transaction in
+        .task {
+            await viewModel.load()
+        }
+        .sheet(item: $viewModel.selectedTransaction) { transaction in
             EditTransactionSheet(
                 transaction: transaction,
-                conversions: selectedConversions,
-                marketRateText: marketRateText
+                conversions: viewModel.selectedConversions,
+                marketRateText: viewModel.marketRateText
             )
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
@@ -71,11 +94,10 @@ struct LedgerView: View {
     }
 }
 
-#Preview {
-    LedgerView(
-        periodTitle: LedgerMockData.periodTitle,
-        summary: LedgerMockData.summary,
-        sections: LedgerMockData.sections,
-        marketRateText: LedgerMockData.marketRateText
-    )
+#Preview("Populated") {
+    LedgerView(viewModel: DIContainer.previewLedgerViewModel())
+}
+
+#Preview("Empty") {
+    LedgerView(viewModel: DIContainer.previewLedgerViewModel(transactions: []))
 }

@@ -161,6 +161,7 @@ struct KronoStatusStateView: View {
             Spacer()
         }
         .padding(.horizontal, KronoTheme.Spacing.xl)
+        .padding(.vertical, KronoTheme.Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.canvasBackground)
     }

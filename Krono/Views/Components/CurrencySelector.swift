@@ -6,7 +6,7 @@
 import CoreDomain
 import SwiftUI
 
-struct CurrencyOption: Identifiable, Hashable {
+struct CurrencyOption: Identifiable, Hashable, Sendable {
     let code: CurrencyCode
     let title: String
 
