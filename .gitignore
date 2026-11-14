@@ -31,3 +31,4 @@ xcuserdata/
 # AI
 .agents
 skills-lock.json
+skills/
