@@ -6,7 +6,7 @@
 import Charts
 import SwiftUI
 
-struct DailySpend: Identifiable {
+struct DailySpend: Identifiable, Equatable, Sendable {
     let id: Int
     let weekday: String
     let amount: Decimal

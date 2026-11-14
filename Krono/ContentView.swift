@@ -9,15 +9,10 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        LedgerView(
-            periodTitle: LedgerMockData.periodTitle,
-            summary: LedgerMockData.summary,
-            sections: LedgerMockData.sections,
-            marketRateText: LedgerMockData.marketRateText
-        )
+        LedgerView()
     }
 }
 
 #Preview {
-    ContentView()
+    LedgerView(viewModel: .preview())
 }

@@ -6,7 +6,7 @@
 import CoreDomain
 import SwiftUI
 
-struct SpendingSummary {
+struct SpendingSummary: Equatable, Sendable {
     let todaySpend: Money
     let currencyOptions: [CurrencyOption]
     let weeklyVelocity: [DailySpend]
