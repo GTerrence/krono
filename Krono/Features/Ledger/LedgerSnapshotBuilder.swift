@@ -11,52 +11,22 @@ enum LedgerSnapshotBuilder {
     private static let summaryCurrencies: [CurrencyCode] = [.idr, .eur, .jpy]
     private static let rowConversionCurrencies: [CurrencyCode] = [.eur, .jpy]
 
-    static func build(
-        transactions: [CoreDomain.Transaction],
+    static func periodTitle(for month: Date) -> String {
+        month.formatted(.dateTime.month(.wide).year())
+    }
+
+    static func buildSections(
+        from transactions: [CoreDomain.Transaction],
         selectedMonth: Date,
-        selectedCurrency: CurrencyCode,
         currencyStore: CurrencyStore,
         now: Date = Date(),
         calendar: Calendar = .current
-    ) async -> LedgerViewData {
-        let periodTitle = selectedMonth.formatted(.dateTime.month(.wide).year())
+    ) async -> [LedgerDaySection] {
         let monthTransactions = transactions
             .filter { calendar.isDate($0.createdAt, equalTo: selectedMonth, toGranularity: .month) }
             .sorted { $0.createdAt > $1.createdAt }
 
-        let sections = await buildSections(
-            from: monthTransactions,
-            currencyStore: currencyStore,
-            now: now,
-            calendar: calendar
-        )
-
-        let summary = await buildSummary(
-            from: transactions,
-            selectedCurrency: selectedCurrency,
-            currencyStore: currencyStore,
-            now: now,
-            calendar: calendar
-        )
-
-        let rateCurrency: CurrencyCode = selectedCurrency == .idr ? .eur : selectedCurrency
-        let marketRateText = await buildMarketRateText(for: rateCurrency, currencyStore: currencyStore)
-
-        return LedgerViewData(
-            periodTitle: periodTitle,
-            summary: summary,
-            sections: sections,
-            marketRateText: marketRateText
-        )
-    }
-
-    private static func buildSections(
-        from transactions: [CoreDomain.Transaction],
-        currencyStore: CurrencyStore,
-        now: Date,
-        calendar: Calendar
-    ) async -> [LedgerDaySection] {
-        let grouped = Dictionary(grouping: transactions) { transaction in
+        let grouped = Dictionary(grouping: monthTransactions) { transaction in
             calendar.startOfDay(for: transaction.createdAt)
         }
 
@@ -95,12 +65,12 @@ enum LedgerSnapshotBuilder {
         return sections
     }
 
-    private static func buildSummary(
+    static func buildSummary(
         from transactions: [CoreDomain.Transaction],
         selectedCurrency: CurrencyCode,
         currencyStore: CurrencyStore,
-        now: Date,
-        calendar: Calendar
+        now: Date = Date(),
+        calendar: Calendar = .current
     ) async -> SpendingSummary {
         let todayStart = calendar.startOfDay(for: now)
         let yesterdayStart = calendar.date(byAdding: .day, value: -1, to: todayStart) ?? todayStart
@@ -168,13 +138,13 @@ enum LedgerSnapshotBuilder {
         )
     }
 
-    private static func buildMarketRateText(
-        for currency: CurrencyCode,
+    static func buildMarketRateText(
+        for selectedCurrency: CurrencyCode,
         currencyStore: CurrencyStore
     ) async -> String? {
-        guard currency != .idr,
-              let sampleIDR = try? Money(amount: Decimal(1_000_000), currency: .idr),
-              let conversion = try? await currencyStore.convert(sampleIDR, to: currency),
+        let targetCurrency: CurrencyCode = selectedCurrency == .idr ? .eur : selectedCurrency
+        guard let sampleIDR = try? Money(amount: Decimal(1_000_000), currency: .idr),
+              let conversion = try? await currencyStore.convert(sampleIDR, to: targetCurrency),
               conversion.money.amount > 0
         else {
             return nil
@@ -184,7 +154,7 @@ enum LedgerSnapshotBuilder {
         guard let roundedIDR = try? Money(amount: idrPerUnit, currency: .idr) else {
             return nil
         }
-        return "1 \(currency.rawValue) = \(roundedIDR.formattedDisplay)"
+        return "1 \(targetCurrency.rawValue) = \(roundedIDR.formattedDisplay)"
     }
 
     private static func convert(

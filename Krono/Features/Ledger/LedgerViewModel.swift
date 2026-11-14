@@ -9,74 +9,75 @@ import CoreDomain
 import CorePersistence
 import Foundation
 import Observation
-import SwiftData
 
 @Observable
 @MainActor
 final class LedgerViewModel {
-    typealias DependenciesFactory = @MainActor () throws -> (
-        repository: TransactionRepository,
-        currencyStore: CurrencyStore
-    )
-
-    private(set) var state: FetchState<LedgerViewData> = .loading
+    private(set) var summaryState: FetchState<SpendingSummary> = .loading
+    private(set) var sectionsState: FetchState<[LedgerDaySection]> = .loading
     private(set) var selectedMonth: Date
+    private(set) var marketRateText: String?
+    private(set) var selectedConversions: [Money] = []
 
+    var selectedTransaction: CoreDomain.Transaction?
     var selectedCurrency: CurrencyCode = .idr {
         didSet {
-            guard selectedCurrency != oldValue else { return }
-            scheduleRebuild()
+            guard selectedCurrency != oldValue, hasLoaded else { return }
+            summaryTask?.cancel()
+            summaryTask = Task { await rebuildSummary() }
         }
     }
 
-    private let dependenciesFactory: DependenciesFactory
+    private let repository: TransactionRepository
+    private let currencyStore: CurrencyStore
     private let calendar: Calendar
     private let now: () -> Date
 
-    private var repository: TransactionRepository?
-    private var currencyStore: CurrencyStore?
     private var cancellable: AnyCancellable?
-    private var rebuildTask: Task<Void, Never>?
+    private var summaryTask: Task<Void, Never>?
+    private var sectionsTask: Task<Void, Never>?
     private var latestTransactions: [CoreDomain.Transaction] = []
-    private var hasStarted = false
+    private var hasLoaded = false
+
+    var periodTitle: String {
+        LedgerSnapshotBuilder.periodTitle(for: selectedMonth)
+    }
 
     init(
+        repository: TransactionRepository,
+        currencyStore: CurrencyStore,
         selectedMonth: Date = Date(),
         calendar: Calendar = .current,
-        now: @escaping () -> Date = { Date() },
-        dependenciesFactory: @escaping DependenciesFactory = { try LedgerViewModel.liveDependencies() }
+        now: @escaping () -> Date = { Date() }
     ) {
+        self.repository = repository
+        self.currencyStore = currencyStore
         self.selectedMonth = calendar.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
         self.calendar = calendar
         self.now = now
-        self.dependenciesFactory = dependenciesFactory
+
+        cancellable = repository.transactionsPublisher
+            .sink { [weak self] transactions in
+                guard let self else { return }
+                latestTransactions = transactions
+                guard hasLoaded else { return }
+
+                summaryTask?.cancel()
+                sectionsTask?.cancel()
+                summaryTask = Task { await self.rebuildSummary() }
+                sectionsTask = Task { await self.rebuildSections() }
+            }
     }
 
-    private static func liveDependencies() throws -> (repository: TransactionRepository, currencyStore: CurrencyStore) {
-        let container = try TransactionStore.makeContainer()
-        let repository = TransactionRepository(container: container)
-
-        let rateStorageURL = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: TransactionStore.appGroupIdentifier)?
-            .appending(path: "exchange-rates.json")
-            ?? FileManager.default.temporaryDirectory.appending(path: "exchange-rates.json")
-
-        let currencyStore = CurrencyStore(
-            source: FrankfurterAPIClient(),
-            storage: FileRateStorage(fileURL: rateStorageURL)
-        )
-        return (repository, currencyStore)
-    }
-
-    func start() async {
-        guard !hasStarted else { return }
-        hasStarted = true
-        await loadAndSubscribe()
+    func load() async {
+        guard !hasLoaded else { return }
+        hasLoaded = true
+        await reloadAll()
     }
 
     func retry() {
         Task {
-            await loadAndSubscribe(forceReload: true)
+            await reloadAll()
         }
     }
 
@@ -84,102 +85,64 @@ final class LedgerViewModel {
         let normalized = calendar.dateInterval(of: .month, for: month)?.start ?? month
         guard !calendar.isDate(normalized, equalTo: selectedMonth, toGranularity: .month) else { return }
         selectedMonth = normalized
-        scheduleRebuild()
+        guard hasLoaded else { return }
+        sectionsTask?.cancel()
+        sectionsTask = Task { await rebuildSections() }
     }
 
-    private func loadAndSubscribe(forceReload: Bool = false) async {
-        if state.value == nil {
-            state = .loading
+    func selectTransaction(_ transaction: CoreDomain.Transaction, in section: LedgerDaySection) {
+        selectedConversions = section.conversions[transaction.id] ?? []
+        selectedTransaction = transaction
+    }
+
+    private func reloadAll() async {
+        summaryTask?.cancel()
+        sectionsTask?.cancel()
+
+        if summaryState.value == nil {
+            summaryState = .loading
+        }
+        if sectionsState.value == nil {
+            sectionsState = .loading
         }
 
-        do {
-            if repository == nil || currencyStore == nil || forceReload {
-                let dependencies = try dependenciesFactory()
-                repository = dependencies.repository
-                currencyStore = dependencies.currencyStore
-                subscribe(to: dependencies.repository)
-            }
+        let summaryRebuild = Task { await rebuildSummary() }
+        let sectionsRebuild = Task { await rebuildSections() }
+        summaryTask = summaryRebuild
+        sectionsTask = sectionsRebuild
 
-            if let rebuildTask {
-                await rebuildTask.value
-            } else {
-                await rebuildSnapshot()
-            }
-        } catch {
-            state = .error(
-                ErrorStateContent(
-                    title: "Unable to Load Expenses",
-                    description: error.localizedDescription
-                ),
-                state.value
-            )
-        }
+        await summaryRebuild.value
+        await sectionsRebuild.value
     }
 
-    private func subscribe(to repository: TransactionRepository) {
-        cancellable = repository.transactionsPublisher
-            .sink { [weak self] transactions in
-                self?.latestTransactions = transactions
-                self?.scheduleRebuild()
-            }
-    }
-
-    private func scheduleRebuild() {
-        guard currencyStore != nil else { return }
-        rebuildTask?.cancel()
-        rebuildTask = Task { [weak self] in
-            await self?.rebuildSnapshot()
-        }
-    }
-
-    private func rebuildSnapshot() async {
-        guard let currencyStore else { return }
-        let viewData = await LedgerSnapshotBuilder.build(
-            transactions: latestTransactions,
-            selectedMonth: selectedMonth,
+    private func rebuildSummary() async {
+        async let summary = LedgerSnapshotBuilder.buildSummary(
+            from: latestTransactions,
             selectedCurrency: selectedCurrency,
             currencyStore: currencyStore,
             now: now(),
             calendar: calendar
         )
+        async let rateText = LedgerSnapshotBuilder.buildMarketRateText(
+            for: selectedCurrency,
+            currencyStore: currencyStore
+        )
+
+        let (resolvedSummary, resolvedRateText) = await (summary, rateText)
         guard !Task.isCancelled else { return }
-        state = .loaded(viewData)
+        summaryState = .loaded(resolvedSummary)
+        marketRateText = resolvedRateText
+    }
+
+    private func rebuildSections() async {
+        let sections = await LedgerSnapshotBuilder.buildSections(
+            from: latestTransactions,
+            selectedMonth: selectedMonth,
+            currencyStore: currencyStore,
+            now: now(),
+            calendar: calendar
+        )
+        guard !Task.isCancelled else { return }
+        sectionsState = .loaded(sections)
     }
 }
-
-#if DEBUG
-    extension LedgerViewModel {
-        static func preview(
-            transactions: [CoreDomain.Transaction] = LedgerMockData.sections.flatMap(\.items)
-        ) -> LedgerViewModel {
-            LedgerViewModel(dependenciesFactory: {
-                let config = ModelConfiguration(isStoredInMemoryOnly: true)
-                let container = try ModelContainer(for: TransactionEntity.self, configurations: config)
-                let repository = TransactionRepository(container: container)
-                for transaction in transactions {
-                    try repository.save(transaction)
-                }
-
-                let currencyStore = CurrencyStore(
-                    source: PreviewRateSource(),
-                    storage: PreviewRateStorage()
-                )
-                return (repository, currencyStore)
-            })
-        }
-    }
-
-    private struct PreviewRateSource: RateSource {
-        func fetchRates() async throws -> ExchangeRates {
-            .bundledSeed
-        }
-    }
-
-    private struct PreviewRateStorage: RateStorage {
-        func load() -> RateSnapshot? {
-            RateSnapshot(rates: .bundledSeed, fetchedAt: Date())
-        }
-
-        func save(_: RateSnapshot) throws { }
-    }
-#endif

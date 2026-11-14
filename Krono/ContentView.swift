@@ -8,11 +8,26 @@
 import SwiftUI
 
 struct ContentView: View {
+    @State private var containerResult = Result { try DIContainer() }
+
     var body: some View {
-        LedgerView()
+        switch containerResult {
+        case let .success(container):
+            LedgerView(viewModel: container.makeLedgerViewModel())
+        case let .failure(error):
+            DefaultErrorStateView(
+                error: ErrorStateContent(
+                    title: "Unable to Open Storage",
+                    description: error.localizedDescription
+                ),
+                retryAction: {
+                    containerResult = Result { try DIContainer() }
+                }
+            )
+        }
     }
 }
 
 #Preview {
-    LedgerView(viewModel: .preview())
+    LedgerView(viewModel: DIContainer.preview().makeLedgerViewModel())
 }
