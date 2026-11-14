@@ -95,6 +95,10 @@ final class LedgerViewModel {
         selectedTransaction = transaction
     }
 
+    func onCalendarTap() { }
+
+    func onNewExpenseTap() { }
+
     private func reloadAll() async {
         summaryTask?.cancel()
         sectionsTask?.cancel()

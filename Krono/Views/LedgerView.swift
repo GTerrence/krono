@@ -9,17 +9,8 @@ import SwiftUI
 struct LedgerView: View {
     @State private var viewModel: LedgerViewModel
 
-    var onCalendarTap: () -> Void = { }
-    var onNewExpenseTap: () -> Void = { }
-
-    init(
-        viewModel: LedgerViewModel,
-        onCalendarTap: @escaping () -> Void = { },
-        onNewExpenseTap: @escaping () -> Void = { }
-    ) {
+    init(viewModel: LedgerViewModel) {
         _viewModel = State(initialValue: viewModel)
-        self.onCalendarTap = onCalendarTap
-        self.onNewExpenseTap = onNewExpenseTap
     }
 
     var body: some View {
@@ -52,7 +43,7 @@ struct LedgerView: View {
                                 title: "No Expenses Yet",
                                 description: "Tap New Expense Entry or trigger Back Tap on a payment screenshot to log one.",
                                 actionTitle: "New Expense Entry",
-                                action: onNewExpenseTap
+                                action: { viewModel.onNewExpenseTap() }
                             )
                         }
                     ) { sections in
@@ -63,7 +54,9 @@ struct LedgerView: View {
                                 }
                             }
 
-                            Button(action: onNewExpenseTap) {
+                            Button {
+                                viewModel.onNewExpenseTap()
+                            } label: {
                                 Label("New Expense Entry", systemImage: "plus.circle")
                             }
                             .buttonStyle(.kronoSecondary)
@@ -77,7 +70,9 @@ struct LedgerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(action: onCalendarTap) {
+                    Button {
+                        viewModel.onCalendarTap()
+                    } label: {
                         Image(systemName: "calendar")
                     }
                 }
@@ -100,9 +95,9 @@ struct LedgerView: View {
 }
 
 #Preview("Populated") {
-    LedgerView(viewModel: DIContainer.preview().makeLedgerViewModel())
+    LedgerView(viewModel: DIContainer.previewLedgerViewModel())
 }
 
 #Preview("Empty") {
-    LedgerView(viewModel: DIContainer.preview(transactions: []).makeLedgerViewModel())
+    LedgerView(viewModel: DIContainer.previewLedgerViewModel(transactions: []))
 }

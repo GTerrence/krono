@@ -11,32 +11,49 @@ import SwiftData
 
 @MainActor
 final class DIContainer {
-    let transactionRepository: TransactionRepository
-    let currencyStore: CurrencyStore
+    static let shared = DIContainer()
 
-    init() throws {
-        let container = try TransactionStore.makeContainer()
-        transactionRepository = TransactionRepository(container: container)
+    lazy var currencyStore: CurrencyStore = {
+        if let customCurrencyStore {
+            return customCurrencyStore
+        }
 
         let rateStorageURL = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: TransactionStore.appGroupIdentifier)?
             .appending(path: "exchange-rates.json")
             ?? FileManager.default.temporaryDirectory.appending(path: "exchange-rates.json")
 
-        currencyStore = CurrencyStore(
+        return CurrencyStore(
             source: FrankfurterAPIClient(),
             storage: FileRateStorage(fileURL: rateStorageURL)
         )
+    }()
+
+    private let customCurrencyStore: CurrencyStore?
+    private var cachedRepository: TransactionRepository?
+
+    private init(
+        transactionRepository: TransactionRepository? = nil,
+        currencyStore: CurrencyStore? = nil
+    ) {
+        cachedRepository = transactionRepository
+        customCurrencyStore = currencyStore
     }
 
-    init(transactionRepository: TransactionRepository, currencyStore: CurrencyStore) {
-        self.transactionRepository = transactionRepository
-        self.currencyStore = currencyStore
+    func resolveTransactionRepository() throws -> TransactionRepository {
+        if let cachedRepository {
+            return cachedRepository
+        }
+
+        let container = try TransactionStore.makeContainer()
+        let repository = TransactionRepository(container: container)
+        cachedRepository = repository
+        return repository
     }
 
-    func makeLedgerViewModel() -> LedgerViewModel {
-        LedgerViewModel(
-            repository: transactionRepository,
+    func makeLedgerViewModel() throws -> LedgerViewModel {
+        try LedgerViewModel(
+            repository: resolveTransactionRepository(),
             currencyStore: currencyStore
         )
     }
@@ -44,9 +61,9 @@ final class DIContainer {
 
 #if DEBUG
     extension DIContainer {
-        static func preview(
+        static func previewLedgerViewModel(
             transactions: [CoreDomain.Transaction] = LedgerMockData.sections.flatMap(\.items)
-        ) -> DIContainer {
+        ) -> LedgerViewModel {
             let config = ModelConfiguration(isStoredInMemoryOnly: true)
             let container = try! ModelContainer(for: TransactionEntity.self, configurations: config)
             let repository = TransactionRepository(container: container)
@@ -58,9 +75,13 @@ final class DIContainer {
                 source: PreviewRateSource(),
                 storage: PreviewRateStorage()
             )
-            return DIContainer(
+            let diContainer = DIContainer(
                 transactionRepository: repository,
                 currencyStore: currencyStore
+            )
+            return LedgerViewModel(
+                repository: repository,
+                currencyStore: diContainer.currencyStore
             )
         }
     }

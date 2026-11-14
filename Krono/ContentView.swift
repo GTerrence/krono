@@ -8,12 +8,12 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var containerResult = Result { try DIContainer() }
+    @State private var viewModelResult = Result { try DIContainer.shared.makeLedgerViewModel() }
 
     var body: some View {
-        switch containerResult {
-        case let .success(container):
-            LedgerView(viewModel: container.makeLedgerViewModel())
+        switch viewModelResult {
+        case let .success(viewModel):
+            LedgerView(viewModel: viewModel)
         case let .failure(error):
             DefaultErrorStateView(
                 error: ErrorStateContent(
@@ -21,7 +21,7 @@ struct ContentView: View {
                     description: error.localizedDescription
                 ),
                 retryAction: {
-                    containerResult = Result { try DIContainer() }
+                    viewModelResult = Result { try DIContainer.shared.makeLedgerViewModel() }
                 }
             )
         }
@@ -29,5 +29,5 @@ struct ContentView: View {
 }
 
 #Preview {
-    LedgerView(viewModel: DIContainer.preview().makeLedgerViewModel())
+    LedgerView(viewModel: DIContainer.previewLedgerViewModel())
 }
