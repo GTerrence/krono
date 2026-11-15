@@ -86,7 +86,7 @@ struct LedgerView: View {
             ) { month in
                 viewModel.selectMonth(month)
             }
-            .presentationDetents([.height(300)])
+            .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
             .presentationBackground(Color.canvasBackground)
         }

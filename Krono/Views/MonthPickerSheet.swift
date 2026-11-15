@@ -4,45 +4,34 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct MonthPickerSheet: View {
     private static let minYear = 2026
 
     @Environment(\.dismiss) private var dismiss
 
-    @State private var selectedMonthNumber: Int
-    @State private var selectedYear: Int
+    @State private var draftMonth: Date
 
     let selectedMonth: Date
     let currentMonth: Date
     let calendar: Calendar
     let onSelect: (Date) -> Void
 
-    private var currentYear: Int {
-        max(Self.minYear, calendar.component(.year, from: currentMonth))
+    private var minimumDate: Date {
+        let components = DateComponents(year: Self.minYear, month: 1, day: 1)
+        return calendar.date(from: components) ?? currentMonth
     }
 
-    private var currentMonthNumber: Int {
-        calendar.component(.month, from: currentMonth)
-    }
-
-    private var yearRange: ClosedRange<Int> {
-        Self.minYear ... currentYear
-    }
-
-    private var availableMonthNumbers: ClosedRange<Int> {
-        let maxMonth = selectedYear == currentYear ? currentMonthNumber : calendar.monthSymbols.count
-        return 1 ... max(1, maxMonth)
+    private var maximumDate: Date {
+        guard let interval = calendar.dateInterval(of: .month, for: currentMonth) else {
+            return currentMonth
+        }
+        return interval.end.addingTimeInterval(-1)
     }
 
     private var isCurrentMonthSelected: Bool {
-        selectedYear == currentYear && selectedMonthNumber == currentMonthNumber
-    }
-
-    private var draftDate: Date {
-        let components = DateComponents(year: selectedYear, month: selectedMonthNumber, day: 1)
-        let date = calendar.date(from: components) ?? currentMonth
-        return calendar.dateInterval(of: .month, for: date)?.start ?? date
+        calendar.isDate(draftMonth, equalTo: currentMonth, toGranularity: .month)
     }
 
     init(
@@ -56,15 +45,11 @@ struct MonthPickerSheet: View {
         self.calendar = calendar
         self.onSelect = onSelect
 
-        let maxYear = max(Self.minYear, calendar.component(.year, from: currentMonth))
-        let initialYear = min(max(Self.minYear, calendar.component(.year, from: selectedMonth)), maxYear)
-        let maxMonth = initialYear == maxYear
-            ? calendar.component(.month, from: currentMonth)
-            : calendar.monthSymbols.count
-        let initialMonth = min(max(1, calendar.component(.month, from: selectedMonth)), max(1, maxMonth))
-
-        _selectedYear = State(initialValue: initialYear)
-        _selectedMonthNumber = State(initialValue: initialMonth)
+        let minStart = calendar.date(from: DateComponents(year: Self.minYear, month: 1, day: 1)) ?? currentMonth
+        let normalizedCurrent = calendar.dateInterval(of: .month, for: currentMonth)?.start ?? currentMonth
+        let normalizedSelected = calendar.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
+        let initialMonth = min(max(normalizedSelected, minStart), normalizedCurrent)
+        _draftMonth = State(initialValue: initialMonth)
     }
 
     var body: some View {
@@ -72,33 +57,13 @@ struct MonthPickerSheet: View {
             header
 
             VStack(spacing: KronoTheme.Spacing.md) {
-                HStack(spacing: 0) {
-                    Picker("Month", selection: $selectedMonthNumber) {
-                        ForEach(availableMonthNumbers, id: \.self) { month in
-                            Text(calendar.monthSymbols[month - 1])
-                                .tag(month)
-                        }
-                    }
-                    .pickerStyle(.wheel)
-
-                    Picker("Year", selection: $selectedYear) {
-                        ForEach(yearRange, id: \.self) { year in
-                            Text(String(year))
-                                .monospacedDigit()
-                                .tag(year)
-                        }
-                    }
-                    .pickerStyle(.wheel)
-                    .frame(width: 110)
-                }
-                .frame(height: 160)
-                .insetGroupedCard(padding: KronoTheme.Spacing.sm)
-                .onChange(of: selectedYear) { _, _ in
-                    let maxMonth = availableMonthNumbers.upperBound
-                    if selectedMonthNumber > maxMonth {
-                        selectedMonthNumber = maxMonth
-                    }
-                }
+                YearMonthDatePicker(
+                    selection: $draftMonth,
+                    minimumDate: minimumDate,
+                    maximumDate: maximumDate,
+                    calendar: calendar
+                )
+                .insetGroupedCard(padding: KronoTheme.Spacing.xs)
 
                 Button("Jump to Current Month") {
                     onSelect(currentMonth)
@@ -132,7 +97,7 @@ struct MonthPickerSheet: View {
                 Spacer()
 
                 Button("Done") {
-                    onSelect(draftDate)
+                    onSelect(draftMonth)
                     dismiss()
                 }
                 .kronoTextStyle(.headline)
@@ -145,7 +110,61 @@ struct MonthPickerSheet: View {
     }
 }
 
-#Preview("Light") {
+private struct YearMonthDatePicker: UIViewRepresentable {
+    final class Coordinator: NSObject {
+        private let selection: Binding<Date>
+        private let calendar: Calendar
+
+        init(selection: Binding<Date>, calendar: Calendar) {
+            self.selection = selection
+            self.calendar = calendar
+        }
+
+        @objc
+        func valueChanged(_ sender: UIDatePicker) {
+            let normalized = calendar.dateInterval(of: .month, for: sender.date)?.start ?? sender.date
+            selection.wrappedValue = normalized
+        }
+    }
+
+    @Binding var selection: Date
+
+    let minimumDate: Date
+    let maximumDate: Date
+    let calendar: Calendar
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(selection: $selection, calendar: calendar)
+    }
+
+    func makeUIView(context: Context) -> UIDatePicker {
+        let picker = UIDatePicker()
+        picker.datePickerMode = .yearAndMonth
+        picker.preferredDatePickerStyle = .wheels
+        picker.calendar = calendar
+        picker.minimumDate = minimumDate
+        picker.maximumDate = maximumDate
+        picker.date = selection
+        picker.addTarget(context.coordinator, action: #selector(Coordinator.valueChanged(_:)), for: .valueChanged)
+        return picker
+    }
+
+    func updateUIView(_ uiView: UIDatePicker, context _: Context) {
+        uiView.calendar = calendar
+        uiView.minimumDate = minimumDate
+        uiView.maximumDate = maximumDate
+        if !calendar.isDate(uiView.date, equalTo: selection, toGranularity: .month) {
+            uiView.setDate(selection, animated: true)
+        }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIDatePicker, context _: Context) -> CGSize? {
+        let intrinsic = uiView.intrinsicContentSize
+        return CGSize(width: proposal.width ?? intrinsic.width, height: intrinsic.height)
+    }
+}
+
+#Preview {
     let calendar = Calendar.current
     let now = Date()
     let currentMonth = calendar.dateInterval(of: .month, for: now)?.start ?? now
@@ -153,19 +172,6 @@ struct MonthPickerSheet: View {
 
     MonthPickerSheet(
         selectedMonth: previousMonth,
-        currentMonth: currentMonth,
-        calendar: calendar
-    ) { _ in }
-        .preferredColorScheme(.light)
-}
-
-#Preview("Dark") {
-    let calendar = Calendar.current
-    let now = Date()
-    let currentMonth = calendar.dateInterval(of: .month, for: now)?.start ?? now
-
-    MonthPickerSheet(
-        selectedMonth: currentMonth,
         currentMonth: currentMonth,
         calendar: calendar
     ) { _ in }
