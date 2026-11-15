@@ -82,27 +82,27 @@ struct MonthPickerSheet: View {
     }
 
     private var header: some View {
-        ZStack {
+        HStack {
+            Button("Cancel") {
+                dismiss()
+            }
+            .kronoTextStyle(.body)
+            .foregroundStyle(Color.brandPrimary)
+
+            Spacer()
+
             Text("Select Month")
                 .kronoTextStyle(.headline)
                 .foregroundStyle(Color.labelPrimary)
 
-            HStack {
-                Button("Cancel") {
-                    dismiss()
-                }
-                .kronoTextStyle(.body)
-                .foregroundStyle(Color.brandPrimary)
+            Spacer()
 
-                Spacer()
-
-                Button("Done") {
-                    onSelect(draftMonth)
-                    dismiss()
-                }
-                .kronoTextStyle(.headline)
-                .foregroundStyle(Color.brandPrimary)
+            Button("Done") {
+                onSelect(draftMonth)
+                dismiss()
             }
+            .kronoTextStyle(.headline)
+            .foregroundStyle(Color.brandPrimary)
         }
         .padding(.horizontal, KronoTheme.Spacing.margin)
         .padding(.top, KronoTheme.Spacing.lg)
