@@ -35,6 +35,14 @@ public final class TransactionRepository {
         refresh()
     }
 
+    public func delete(id: UUID) throws {
+        let descriptor = FetchDescriptor<TransactionEntity>(predicate: #Predicate { $0.id == id })
+        guard let existing = try context.fetch(descriptor).first else { return }
+        context.delete(existing)
+        try context.save()
+        refresh()
+    }
+
     public func mostRecentCategory(where matches: (String) -> Bool) throws -> ExpenseCategory? {
         let descriptor = FetchDescriptor<TransactionEntity>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
         return try context.fetch(descriptor).first(where: { matches($0.merchantName) })?.category

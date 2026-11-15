@@ -29,83 +29,10 @@ struct EditTransactionSheet: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    @State private var merchantName: String
-    @State private var amount: Decimal
-    @State private var category: ExpenseCategory
-    @State private var createdAt: Date
-    @State private var baseCurrency: CurrencyCode
-    @State private var autoConverts: Bool
-    @State private var isDatePickerExpanded = false
+    @State private var viewModel: EditTransactionViewModel
 
-    let transaction: CoreDomain.Transaction
-    let conversions: [Money]
-    var marketRateText: String?
-
-    private var isMerchantNameEmpty: Bool {
-        merchantName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private var availableCurrencies: [CurrencyCode] {
-        var currencies = [transaction.money.currency]
-        for conversion in conversions where !currencies.contains(conversion.currency) {
-            currencies.append(conversion.currency)
-        }
-        return currencies
-    }
-
-    private var currencyOptions: [CurrencyOption] {
-        availableCurrencies.map { currency in
-            CurrencyOption(code: currency, title: "\(currency.rawValue) (\(currency.symbol))")
-        }
-    }
-
-    private var selectedConversion: Money? {
-        guard baseCurrency != transaction.money.currency else { return nil }
-        return conversions.first { $0.currency == baseCurrency }
-    }
-
-    private var otherMonies: [Money] {
-        var seen: Set<CurrencyCode> = [baseCurrency]
-        return ([transaction.money] + conversions).filter { seen.insert($0.currency).inserted }
-    }
-
-    private var conversionTexts: [String] {
-        otherMonies.enumerated().map { index, money in
-            index == 0 ? "≈ \(money.formattedDisplay)" : money.formattedDisplay
-        }
-    }
-
-    private var dateChipText: String {
-        let time = createdAt.formatted(date: .omitted, time: .shortened)
-        let calendar = Calendar.current
-
-        if calendar.isDateInToday(createdAt) {
-            return "Today, \(time)"
-        }
-        if calendar.isDateInYesterday(createdAt) {
-            return "Yesterday, \(time)"
-        }
-
-        let date = calendar.isDate(createdAt, equalTo: .now, toGranularity: .year)
-            ? createdAt.formatted(.dateTime.month(.abbreviated).day())
-            : createdAt.formatted(.dateTime.year().month(.abbreviated).day())
-        return "\(date), \(time)"
-    }
-
-    init(
-        transaction: CoreDomain.Transaction,
-        conversions: [Money] = [],
-        marketRateText: String? = nil
-    ) {
-        self.transaction = transaction
-        self.conversions = conversions
-        self.marketRateText = marketRateText
-        _merchantName = State(initialValue: transaction.merchantName)
-        _amount = State(initialValue: transaction.money.amount)
-        _category = State(initialValue: transaction.category)
-        _createdAt = State(initialValue: transaction.createdAt)
-        _baseCurrency = State(initialValue: transaction.money.currency)
-        _autoConverts = State(initialValue: true)
+    init(viewModel: EditTransactionViewModel) {
+        _viewModel = State(initialValue: viewModel)
     }
 
     var body: some View {
@@ -132,6 +59,37 @@ struct EditTransactionSheet: View {
         }
         .background(Color.canvasBackground)
         .tint(Color.brandPrimary)
+        .confirmationDialog(
+            "Delete Expense?",
+            isPresented: $viewModel.isDeleteConfirmationPresented,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Expense", role: .destructive) {
+                if viewModel.delete() {
+                    dismiss()
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("This expense will be permanently removed from your ledger.")
+        }
+        .alert(
+            "Unable to Update Expense",
+            isPresented: Binding(
+                get: { viewModel.errorMessage != nil },
+                set: { isPresented in
+                    if !isPresented {
+                        viewModel.clearError()
+                    }
+                }
+            )
+        ) {
+            Button("OK", role: .cancel) {
+                viewModel.clearError()
+            }
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
     }
 
     private var header: some View {
@@ -150,11 +108,13 @@ struct EditTransactionSheet: View {
                 Spacer()
 
                 Button("Done") {
-                    dismiss()
+                    if viewModel.save() {
+                        dismiss()
+                    }
                 }
                 .kronoTextStyle(.headline)
-                .foregroundStyle(isMerchantNameEmpty ? Color.labelTertiary : Color.brandPrimary)
-                .disabled(isMerchantNameEmpty)
+                .foregroundStyle(viewModel.canSave ? Color.brandPrimary : Color.labelTertiary)
+                .disabled(!viewModel.canSave)
             }
         }
         .padding(.horizontal, KronoTheme.Spacing.margin)
@@ -167,18 +127,18 @@ struct EditTransactionSheet: View {
                 .sectionHeaderStyle()
 
             HStack(alignment: .firstTextBaseline, spacing: KronoTheme.Spacing.sm) {
-                Text(baseCurrency.symbol)
+                Text(viewModel.baseCurrency.symbol)
                     .kronoTextStyle(.heading3)
                     .foregroundStyle(Color.labelSecondary)
 
-                if let selectedConversion {
-                    Text(selectedConversion.amount.formattedAmount(code: baseCurrency.rawValue))
+                if let selectedConversion = viewModel.selectedConversion {
+                    Text(selectedConversion.amount.formattedAmount(code: viewModel.baseCurrency.rawValue))
                         .kronoTextStyle(.numericHeroMobile)
                         .foregroundStyle(Color.labelPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 } else {
-                    TextField("0", value: $amount, format: transaction.money.currency.amountFormatStyle)
+                    TextField("0", text: $viewModel.amountText)
                         .kronoTextStyle(.numericHeroMobile)
                         .foregroundStyle(Color.labelPrimary)
                         .multilineTextAlignment(.center)
@@ -188,8 +148,8 @@ struct EditTransactionSheet: View {
             }
             .frame(maxWidth: .infinity)
 
-            if !conversionTexts.isEmpty {
-                Text(conversionTexts.joined(separator: " · "))
+            if !viewModel.conversionTexts.isEmpty {
+                Text(viewModel.conversionTexts.joined(separator: " · "))
                     .kronoTextStyle(.footnote)
                     .foregroundStyle(Color.labelSecondary)
                     .lineLimit(1)
@@ -212,15 +172,15 @@ struct EditTransactionSheet: View {
                 systemImage: DetailRowKind.merchant.systemImage,
                 tint: DetailRowKind.merchant.tint
             ) {
-                TextField("Merchant", text: $merchantName)
+                TextField("Merchant", text: $viewModel.merchantName)
                     .kronoTextStyle(.body)
                     .foregroundStyle(Color.labelPrimary)
                     .textInputAutocapitalization(.words)
                     .submitLabel(.done)
 
-                if !merchantName.isEmpty {
+                if !viewModel.merchantName.isEmpty {
                     Button {
-                        merchantName = ""
+                        viewModel.merchantName = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(Color.labelSecondary)
@@ -234,16 +194,16 @@ struct EditTransactionSheet: View {
             rowDivider
 
             DetailRow(
-                systemImage: category.symbolName,
-                tint: category.tint,
+                systemImage: viewModel.category.symbolName,
+                tint: viewModel.category.tint,
                 title: "Category"
             ) {
                 Menu {
                     ForEach(ExpenseCategory.allCases, id: \.self) { option in
                         Button {
-                            category = option
+                            viewModel.category = option
                         } label: {
-                            if option == category {
+                            if option == viewModel.category {
                                 Label(option.displayName, systemImage: "checkmark")
                             } else {
                                 Text(option.displayName)
@@ -252,7 +212,7 @@ struct EditTransactionSheet: View {
                     }
                 } label: {
                     HStack(spacing: KronoTheme.Spacing.xs) {
-                        Text(category.displayName)
+                        Text(viewModel.category.displayName)
                             .kronoTextStyle(.body)
                             .foregroundStyle(Color.labelPrimary)
                         Image(systemName: "chevron.right")
@@ -271,45 +231,10 @@ struct EditTransactionSheet: View {
                 tint: DetailRowKind.date.tint,
                 title: "Date & Time"
             ) {
-                Button {
-                    withAnimation(.snappy) {
-                        isDatePickerExpanded.toggle()
-                    }
-                } label: {
-                    HStack(spacing: KronoTheme.Spacing.xs) {
-                        Text(dateChipText)
-                            .kronoTextStyle(.subheadline)
-                            .lineLimit(1)
-
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
-                            .rotationEffect(.degrees(isDatePickerExpanded ? 180 : 0))
-                    }
-                    .foregroundStyle(Color.brandPrimary)
-                    .padding(.horizontal, KronoTheme.Spacing.md)
-                    .padding(.vertical, KronoTheme.Spacing.xs)
-                    .background(Color.canvasBackground, in: Capsule())
-                    .overlay(
-                        Capsule()
-                            .strokeBorder(Color.hairlineBorder, lineWidth: 0.5)
-                    )
-                }
-                .buttonStyle(.plain)
-            }
-
-            if isDatePickerExpanded {
-                rowDivider
-
-                DatePicker(
-                    "Date & Time",
-                    selection: $createdAt,
-                    displayedComponents: [.date, .hourAndMinute]
-                )
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, KronoTheme.Spacing.md)
-                .padding(.bottom, KronoTheme.Spacing.sm)
+                Text(viewModel.dateChipText)
+                    .kronoTextStyle(.subheadline)
+                    .foregroundStyle(Color.labelSecondary)
+                    .lineLimit(1)
             }
         }
         .insetGroupedCard(padding: 0)
@@ -325,14 +250,14 @@ struct EditTransactionSheet: View {
 
                     Spacer()
 
-                    Text("Selected: \(baseCurrency.localizedName)")
+                    Text("Selected: \(viewModel.baseCurrency.localizedName)")
                         .kronoTextStyle(.caption1)
                         .foregroundStyle(Color.labelSecondary)
                 }
 
                 CurrencySelector(
-                    options: currencyOptions,
-                    selection: $baseCurrency,
+                    options: viewModel.currencyOptions,
+                    selection: $viewModel.baseCurrency,
                     isFullWidth: true
                 )
             }
@@ -352,14 +277,14 @@ struct EditTransactionSheet: View {
 
                 Spacer(minLength: KronoTheme.Spacing.sm)
 
-                Toggle("Auto-convert", isOn: $autoConverts)
+                Toggle("Auto-convert", isOn: $viewModel.autoConverts)
                     .labelsHidden()
                     .tint(Color.green)
             }
             .padding(.horizontal, KronoTheme.Spacing.lg)
             .padding(.vertical, KronoTheme.Spacing.md)
 
-            if let marketRateText {
+            if let marketRateText = viewModel.marketRateText {
                 Divider()
 
                 HStack {
@@ -384,7 +309,7 @@ struct EditTransactionSheet: View {
 
     private var deleteButton: some View {
         Button(role: .destructive) {
-            dismiss()
+            viewModel.isDeleteConfirmationPresented = true
         } label: {
             Label("Delete Expense", systemImage: "trash")
                 .kronoTextStyle(.headline)
@@ -417,25 +342,11 @@ struct EditTransactionSheet: View {
 }
 
 #Preview("Light") {
-    let section = LedgerMockData.sections[0]
-    let transaction = section.items[0]
-
-    EditTransactionSheet(
-        transaction: transaction,
-        conversions: section.conversions[transaction.id] ?? [],
-        marketRateText: LedgerMockData.marketRateText
-    )
-    .preferredColorScheme(.light)
+    EditTransactionSheet(viewModel: DIContainer.previewEditTransactionViewModel())
+        .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
-    let section = LedgerMockData.sections[0]
-    let transaction = section.items[0]
-
-    EditTransactionSheet(
-        transaction: transaction,
-        conversions: section.conversions[transaction.id] ?? [],
-        marketRateText: LedgerMockData.marketRateText
-    )
-    .preferredColorScheme(.dark)
+    EditTransactionSheet(viewModel: DIContainer.previewEditTransactionViewModel())
+        .preferredColorScheme(.dark)
 }

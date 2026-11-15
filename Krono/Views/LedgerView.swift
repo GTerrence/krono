@@ -45,13 +45,6 @@ struct LedgerView: View {
                                     viewModel.selectTransaction(transaction, in: section)
                                 }
                             }
-
-                            Button {
-                                viewModel.onNewExpenseTap()
-                            } label: {
-                                Label("New Expense Entry", systemImage: "plus.circle")
-                            }
-                            .buttonStyle(.kronoSecondary)
                         }
                     }
                 }
@@ -91,14 +84,11 @@ struct LedgerView: View {
             .presentationBackground(Color.canvasBackground)
         }
         .sheet(item: $viewModel.selectedTransaction) { transaction in
-            EditTransactionSheet(
-                transaction: transaction,
-                conversions: viewModel.selectedConversions,
-                marketRateText: viewModel.marketRateText
-            )
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-            .presentationBackground(Color.canvasBackground)
+            EditTransactionSheet(viewModel: viewModel.makeEditTransactionViewModel(for: transaction))
+                .id(transaction.id)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Color.canvasBackground)
         }
     }
 
@@ -143,23 +133,18 @@ struct LedgerView: View {
             DefaultEmptyStateView(
                 systemImage: "calendar.badge.exclamationmark",
                 title: "No Expenses in \(viewModel.periodTitle)",
-                description: "No expenses were recorded during this month.",
-                actionTitle: viewModel.isFilteringNonCurrentMonth ? "Back to Current Month" : "New Expense Entry",
-                action: {
-                    if viewModel.isFilteringNonCurrentMonth {
-                        viewModel.resetToCurrentMonth()
-                    } else {
-                        viewModel.onNewExpenseTap()
-                    }
-                }
+                description: viewModel.isFilteringNonCurrentMonth
+                    ? "No expenses were recorded during this month."
+                    :
+                    "No expenses were recorded during this month. Trigger Back Tap on a payment screenshot to log one.",
+                actionTitle: viewModel.isFilteringNonCurrentMonth ? "Back to Current Month" : nil,
+                action: viewModel.isFilteringNonCurrentMonth ? { viewModel.resetToCurrentMonth() } : nil
             )
         } else {
             DefaultEmptyStateView(
                 systemImage: "tray",
                 title: "No Expenses Yet",
-                description: "Tap New Expense Entry or trigger Back Tap on a payment screenshot to log one.",
-                actionTitle: "New Expense Entry",
-                action: { viewModel.onNewExpenseTap() }
+                description: "Trigger Back Tap on a payment screenshot to log your first expense."
             )
         }
     }

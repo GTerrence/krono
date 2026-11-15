@@ -65,6 +65,32 @@ final class DIContainer {
             transactions: [CoreDomain.Transaction] = LedgerMockData.sections.flatMap(\.items),
             selectedMonth: Date = Date()
         ) -> LedgerViewModel {
+            let (repository, currencyStore) = makePreviewDependencies(transactions: transactions)
+            return LedgerViewModel(
+                repository: repository,
+                currencyStore: currencyStore,
+                selectedMonth: selectedMonth
+            )
+        }
+
+        static func previewEditTransactionViewModel(
+            transaction: CoreDomain.Transaction = LedgerMockData.sections[0].items[0],
+            conversions: [Money] = LedgerMockData.sections[0].conversions[LedgerMockData.sections[0].items[0].id] ?? [],
+            marketRateText: String? = LedgerMockData.marketRateText
+        ) -> EditTransactionViewModel {
+            let (repository, currencyStore) = makePreviewDependencies(transactions: [transaction])
+            return EditTransactionViewModel(
+                transaction: transaction,
+                conversions: conversions,
+                marketRateText: marketRateText,
+                repository: repository,
+                currencyStore: currencyStore
+            )
+        }
+
+        private static func makePreviewDependencies(
+            transactions: [CoreDomain.Transaction]
+        ) -> (TransactionRepository, CurrencyStore) {
             let config = ModelConfiguration(isStoredInMemoryOnly: true)
             let container = try! ModelContainer(for: TransactionEntity.self, configurations: config)
             let repository = TransactionRepository(container: container)
@@ -76,15 +102,7 @@ final class DIContainer {
                 source: PreviewRateSource(),
                 storage: PreviewRateStorage()
             )
-            let diContainer = DIContainer(
-                transactionRepository: repository,
-                currencyStore: currencyStore
-            )
-            return LedgerViewModel(
-                repository: repository,
-                currencyStore: diContainer.currencyStore,
-                selectedMonth: selectedMonth
-            )
+            return (repository, currencyStore)
         }
     }
 

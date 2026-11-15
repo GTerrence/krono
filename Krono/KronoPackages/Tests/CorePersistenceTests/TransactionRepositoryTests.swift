@@ -7,7 +7,7 @@ import Testing
 
 struct TransactionRepositoryTests {
     @Test @MainActor
-    func publishesOwnSavesAndExternalContextSaves() async throws {
+    func publishesOwnSavesDeletesAndExternalContextSaves() async throws {
         let container = try ModelContainer(
             for: TransactionEntity.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
@@ -16,12 +16,14 @@ struct TransactionRepositoryTests {
         let first = try Transaction(
             merchantName: "Cafe",
             money: Money(amount: amount, currency: .eur),
-            category: .foodAndDrink
+            category: .foodAndDrink,
+            createdAt: Date(timeIntervalSince1970: 100)
         )
         let second = try Transaction(
             merchantName: "Grab",
             money: Money(amount: amount, currency: .eur),
-            category: .transport
+            category: .transport,
+            createdAt: Date(timeIntervalSince1970: 200)
         )
         let repository = TransactionRepository(container: container)
         var received: [[Transaction]] = []
@@ -32,15 +34,23 @@ struct TransactionRepositoryTests {
 
         try repository.save(first)
         var edited = first
+        edited.merchantName = "Kopi Kenangan"
+        edited.money = try Money(amount: Decimal(12), currency: .eur)
         edited.category = .others
+        edited.isVerified = true
         try repository.save(edited)
         #expect(received == [[], [first], [edited]])
+        #expect(received.last?.first?.createdAt == first.createdAt)
 
         let other = ModelContext(container)
         other.insert(TransactionEntity(second))
         try other.save()
         try await Task.sleep(for: .milliseconds(100))
         #expect(received.last == [second, edited])
+
+        try repository.delete(id: edited.id)
+        try repository.delete(id: UUID())
+        #expect(received.last == [second])
     }
 
     @Test @MainActor

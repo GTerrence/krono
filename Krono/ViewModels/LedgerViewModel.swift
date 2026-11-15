@@ -114,11 +114,21 @@ final class LedgerViewModel {
         selectedTransaction = transaction
     }
 
+    func makeEditTransactionViewModel(for transaction: CoreDomain.Transaction) -> EditTransactionViewModel {
+        EditTransactionViewModel(
+            transaction: transaction,
+            conversions: selectedConversions,
+            marketRateText: marketRateText,
+            repository: repository,
+            currencyStore: currencyStore,
+            calendar: calendar,
+            now: now
+        )
+    }
+
     func onCalendarTap() {
         isMonthPickerPresented = true
     }
-
-    func onNewExpenseTap() { }
 
     private func reloadAll() async {
         summaryTask?.cancel()

@@ -1,0 +1,217 @@
+//
+//  EditTransactionViewModel.swift
+//  Krono
+//
+
+import CoreCurrencyEngine
+import CoreDomain
+import CorePersistence
+import Foundation
+import Observation
+
+@Observable
+@MainActor
+final class EditTransactionViewModel {
+    private static let posixLocale = Locale(identifier: "en_US_POSIX")
+
+    private(set) var conversions: [Money]
+
+    var merchantName: String
+    var amountText: String {
+        didSet {
+            guard amountText != oldValue else { return }
+            refreshConversionsIfNeeded()
+        }
+    }
+
+    var category: ExpenseCategory
+    var baseCurrency: CurrencyCode
+    var autoConverts: Bool
+    var isDeleteConfirmationPresented = false
+    var errorMessage: String?
+
+    let marketRateText: String?
+
+    private let transaction: CoreDomain.Transaction
+    private let repository: TransactionRepository
+    private let currencyStore: CurrencyStore?
+    private let calendar: Calendar
+    private let now: () -> Date
+
+    private var conversionTask: Task<Void, Never>?
+
+    var transactionCurrency: CurrencyCode {
+        transaction.money.currency
+    }
+
+    var trimmedMerchantName: String {
+        merchantName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var parsedAmount: Decimal? {
+        Self.parseAmount(from: amountText)
+    }
+
+    var canSave: Bool {
+        !trimmedMerchantName.isEmpty && (parsedAmount ?? 0) > 0
+    }
+
+    var availableCurrencies: [CurrencyCode] {
+        var currencies = [transaction.money.currency]
+        for conversion in conversions where !currencies.contains(conversion.currency) {
+            currencies.append(conversion.currency)
+        }
+        return currencies
+    }
+
+    var currencyOptions: [CurrencyOption] {
+        availableCurrencies.map { currency in
+            CurrencyOption(code: currency, title: "\(currency.rawValue) (\(currency.symbol))")
+        }
+    }
+
+    var selectedConversion: Money? {
+        guard baseCurrency != transaction.money.currency else { return nil }
+        return conversions.first { $0.currency == baseCurrency }
+    }
+
+    var currentBaseMoney: Money? {
+        guard let amount = parsedAmount,
+              let money = try? Money(amount: amount, currency: transaction.money.currency)
+        else {
+            return nil
+        }
+        return money
+    }
+
+    var conversionTexts: [String] {
+        let primaryMoney = currentBaseMoney ?? transaction.money
+        var seen: Set<CurrencyCode> = [baseCurrency]
+        let otherMonies = ([primaryMoney] + conversions).filter { seen.insert($0.currency).inserted }
+        return otherMonies.enumerated().map { index, money in
+            index == 0 ? "≈ \(money.formattedDisplay)" : money.formattedDisplay
+        }
+    }
+
+    var dateChipText: String {
+        let createdAt = transaction.createdAt
+        let time = createdAt.formatted(date: .omitted, time: .shortened)
+
+        if calendar.isDateInToday(createdAt) {
+            return "Today, \(time)"
+        }
+        if calendar.isDateInYesterday(createdAt) {
+            return "Yesterday, \(time)"
+        }
+
+        let date = calendar.isDate(createdAt, equalTo: now(), toGranularity: .year)
+            ? createdAt.formatted(.dateTime.month(.abbreviated).day())
+            : createdAt.formatted(.dateTime.year().month(.abbreviated).day())
+        return "\(date), \(time)"
+    }
+
+    init(
+        transaction: CoreDomain.Transaction,
+        conversions: [Money] = [],
+        marketRateText: String? = nil,
+        repository: TransactionRepository,
+        currencyStore: CurrencyStore? = nil,
+        calendar: Calendar = .current,
+        now: @escaping () -> Date = { Date() }
+    ) {
+        self.transaction = transaction
+        self.conversions = conversions
+        self.marketRateText = marketRateText
+        self.repository = repository
+        self.currencyStore = currencyStore
+        self.calendar = calendar
+        self.now = now
+
+        merchantName = transaction.merchantName
+        amountText = Self.formatEditableAmount(transaction.money.amount, currency: transaction.money.currency)
+        category = transaction.category
+        baseCurrency = transaction.money.currency
+        autoConverts = true
+    }
+
+    private static func formatEditableAmount(_ amount: Decimal, currency: CurrencyCode) -> String {
+        amount.formatted(
+            .number
+                .locale(posixLocale)
+                .grouping(.never)
+                .precision(.fractionLength(currency.minorUnitDigits))
+        )
+    }
+
+    private static func parseAmount(from text: String) -> Decimal? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        var normalized = ""
+        normalized.reserveCapacity(trimmed.count)
+        var sawSeparator = false
+
+        for character in trimmed {
+            if character.isASCII, character.isWholeNumber {
+                normalized.append(character)
+            } else if character == "." || character == "," {
+                guard !sawSeparator else { return nil }
+                sawSeparator = true
+                normalized.append(".")
+            } else {
+                return nil
+            }
+        }
+
+        guard !normalized.isEmpty, normalized != "." else { return nil }
+        return Decimal(string: normalized, locale: posixLocale)
+    }
+
+    func save() -> Bool {
+        guard canSave, let amount = parsedAmount else { return false }
+
+        do {
+            let money = try Money(amount: amount, currency: transaction.money.currency)
+            var updated = transaction
+            updated.merchantName = trimmedMerchantName
+            updated.money = money
+            updated.category = category
+            updated.isVerified = true
+            try repository.save(updated)
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    func delete() -> Bool {
+        do {
+            try repository.delete(id: transaction.id)
+            errorMessage = nil
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    func clearError() {
+        errorMessage = nil
+    }
+
+    private func refreshConversionsIfNeeded() {
+        conversionTask?.cancel()
+        guard let currencyStore, let money = currentBaseMoney else { return }
+
+        conversionTask = Task {
+            let updated = await LedgerSnapshotBuilder.buildConversions(
+                for: money,
+                currencyStore: currencyStore
+            )
+            guard !Task.isCancelled else { return }
+            conversions = updated
+        }
+    }
+}
