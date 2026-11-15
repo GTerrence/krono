@@ -15,6 +15,19 @@ enum LedgerSnapshotBuilder {
         month.formatted(.dateTime.month(.wide).year())
     }
 
+    static func buildConversions(
+        for money: Money,
+        currencyStore: CurrencyStore
+    ) async -> [Money] {
+        var conversions: [Money] = []
+        for target in rowConversionCurrencies where target != money.currency {
+            if let converted = await convert(money, to: target, using: currencyStore) {
+                conversions.append(converted)
+            }
+        }
+        return conversions
+    }
+
     static func buildSections(
         from transactions: [CoreDomain.Transaction],
         selectedMonth: Date,
@@ -42,13 +55,7 @@ enum LedgerSnapshotBuilder {
             var conversions: [CoreDomain.Transaction.ID: [Money]] = [:]
             conversions.reserveCapacity(dayItems.count)
             for item in dayItems {
-                var itemConversions: [Money] = []
-                for target in rowConversionCurrencies where target != item.money.currency {
-                    if let converted = await convert(item.money, to: target, using: currencyStore) {
-                        itemConversions.append(converted)
-                    }
-                }
-                conversions[item.id] = itemConversions
+                conversions[item.id] = await buildConversions(for: item.money, currencyStore: currencyStore)
             }
 
             sections.append(
