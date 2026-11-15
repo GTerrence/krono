@@ -20,6 +20,7 @@ final class LedgerViewModel {
     private(set) var selectedConversions: [Money] = []
 
     var selectedTransaction: CoreDomain.Transaction?
+    var isMonthPickerPresented = false
     var selectedCurrency: CurrencyCode = .idr {
         didSet {
             guard selectedCurrency != oldValue, hasLoaded else { return }
@@ -28,9 +29,10 @@ final class LedgerViewModel {
         }
     }
 
+    let calendar: Calendar
+
     private let repository: TransactionRepository
     private let currencyStore: CurrencyStore
-    private let calendar: Calendar
     private let now: () -> Date
 
     private var cancellable: AnyCancellable?
@@ -41,6 +43,19 @@ final class LedgerViewModel {
 
     var periodTitle: String {
         LedgerSnapshotBuilder.periodTitle(for: selectedMonth)
+    }
+
+    var currentMonth: Date {
+        let today = now()
+        return calendar.dateInterval(of: .month, for: today)?.start ?? today
+    }
+
+    var isFilteringNonCurrentMonth: Bool {
+        !calendar.isDate(selectedMonth, equalTo: now(), toGranularity: .month)
+    }
+
+    var hasAnyTransactions: Bool {
+        !latestTransactions.isEmpty
     }
 
     init(
@@ -90,12 +105,18 @@ final class LedgerViewModel {
         sectionsTask = Task { await rebuildSections() }
     }
 
+    func resetToCurrentMonth() {
+        selectMonth(now())
+    }
+
     func selectTransaction(_ transaction: CoreDomain.Transaction, in section: LedgerDaySection) {
         selectedConversions = section.conversions[transaction.id] ?? []
         selectedTransaction = transaction
     }
 
-    func onCalendarTap() { }
+    func onCalendarTap() {
+        isMonthPickerPresented = true
+    }
 
     func onNewExpenseTap() { }
 

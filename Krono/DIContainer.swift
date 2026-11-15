@@ -62,7 +62,8 @@ final class DIContainer {
 #if DEBUG
     extension DIContainer {
         static func previewLedgerViewModel(
-            transactions: [CoreDomain.Transaction] = LedgerMockData.sections.flatMap(\.items)
+            transactions: [CoreDomain.Transaction] = LedgerMockData.sections.flatMap(\.items),
+            selectedMonth: Date = Date()
         ) -> LedgerViewModel {
             let config = ModelConfiguration(isStoredInMemoryOnly: true)
             let container = try! ModelContainer(for: TransactionEntity.self, configurations: config)
@@ -81,7 +82,8 @@ final class DIContainer {
             )
             return LedgerViewModel(
                 repository: repository,
-                currencyStore: diContainer.currencyStore
+                currencyStore: diContainer.currencyStore,
+                selectedMonth: selectedMonth
             )
         }
     }
