@@ -21,9 +21,7 @@ struct LedgerView: View {
                         Text("Ledger")
                             .kronoTextStyle(.headingLarge)
                         Spacer()
-                        Text(viewModel.periodTitle)
-                            .kronoTextStyle(.subheadline)
-                            .foregroundStyle(Color.labelSecondary)
+                        periodFilterButton
                     }
 
                     FetchStateView(
@@ -38,13 +36,7 @@ struct LedgerView: View {
                         state: viewModel.sectionsState,
                         retryAction: { viewModel.retry() },
                         emptyContent: {
-                            DefaultEmptyStateView(
-                                systemImage: "tray",
-                                title: "No Expenses Yet",
-                                description: "Tap New Expense Entry or trigger Back Tap on a payment screenshot to log one.",
-                                actionTitle: "New Expense Entry",
-                                action: { viewModel.onNewExpenseTap() }
-                            )
+                            sectionsEmptyState
                         }
                     ) { sections in
                         VStack(alignment: .leading, spacing: KronoTheme.Spacing.xl) {
@@ -73,13 +65,30 @@ struct LedgerView: View {
                     Button {
                         viewModel.onCalendarTap()
                     } label: {
-                        Image(systemName: "calendar")
+                        Image(systemName: viewModel.isFilteringNonCurrentMonth ? "calendar.badge.clock" : "calendar")
+                            .foregroundStyle(
+                                viewModel.isFilteringNonCurrentMonth ? Color.brandPrimary : Color.labelPrimary
+                            )
                     }
+                    .accessibilityLabel("Filter by month")
+                    .accessibilityValue(viewModel.periodTitle)
                 }
             }
         }
         .task {
             await viewModel.load()
+        }
+        .sheet(isPresented: $viewModel.isMonthPickerPresented) {
+            MonthPickerSheet(
+                selectedMonth: viewModel.selectedMonth,
+                currentMonth: viewModel.currentMonth,
+                calendar: viewModel.calendar
+            ) { month in
+                viewModel.selectMonth(month)
+            }
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
+            .presentationBackground(Color.canvasBackground)
         }
         .sheet(item: $viewModel.selectedTransaction) { transaction in
             EditTransactionSheet(
@@ -92,10 +101,77 @@ struct LedgerView: View {
             .presentationBackground(Color.canvasBackground)
         }
     }
+
+    private var periodFilterButton: some View {
+        Button {
+            viewModel.onCalendarTap()
+        } label: {
+            HStack(spacing: KronoTheme.Spacing.xs) {
+                Text(viewModel.periodTitle)
+                    .kronoTextStyle(.subheadline)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+            }
+            .foregroundStyle(viewModel.isFilteringNonCurrentMonth ? Color.brandPrimary : Color.labelSecondary)
+            .padding(.horizontal, KronoTheme.Spacing.md)
+            .padding(.vertical, KronoTheme.Spacing.xs)
+            .background(
+                viewModel.isFilteringNonCurrentMonth
+                    ? Color.brandPrimary.opacity(0.12)
+                    : Color.cardSurface,
+                in: Capsule()
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        viewModel.isFilteringNonCurrentMonth
+                            ? Color.brandPrimary.opacity(0.35)
+                            : Color.hairlineBorder,
+                        lineWidth: 0.5
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Selected month")
+        .accessibilityValue(viewModel.periodTitle)
+        .accessibilityHint("Opens month selector")
+    }
+
+    @ViewBuilder
+    private var sectionsEmptyState: some View {
+        if viewModel.hasAnyTransactions {
+            DefaultEmptyStateView(
+                systemImage: "calendar.badge.exclamationmark",
+                title: "No Expenses in \(viewModel.periodTitle)",
+                description: "No expenses were recorded during this month.",
+                actionTitle: viewModel.isFilteringNonCurrentMonth ? "Back to Current Month" : "New Expense Entry",
+                action: {
+                    if viewModel.isFilteringNonCurrentMonth {
+                        viewModel.resetToCurrentMonth()
+                    } else {
+                        viewModel.onNewExpenseTap()
+                    }
+                }
+            )
+        } else {
+            DefaultEmptyStateView(
+                systemImage: "tray",
+                title: "No Expenses Yet",
+                description: "Tap New Expense Entry or trigger Back Tap on a payment screenshot to log one.",
+                actionTitle: "New Expense Entry",
+                action: { viewModel.onNewExpenseTap() }
+            )
+        }
+    }
 }
 
 #Preview("Populated") {
     LedgerView(viewModel: DIContainer.previewLedgerViewModel())
+}
+
+#Preview("Filtered Empty Month") {
+    let previousMonth = Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()
+    LedgerView(viewModel: DIContainer.previewLedgerViewModel(selectedMonth: previousMonth))
 }
 
 #Preview("Empty") {
