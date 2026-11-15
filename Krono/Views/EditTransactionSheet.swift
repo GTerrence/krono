@@ -73,17 +73,7 @@ struct EditTransactionSheet: View {
         } message: {
             Text("This expense will be permanently removed from your ledger.")
         }
-        .alert(
-            "Unable to Update Expense",
-            isPresented: Binding(
-                get: { viewModel.errorMessage != nil },
-                set: { isPresented in
-                    if !isPresented {
-                        viewModel.clearError()
-                    }
-                }
-            )
-        ) {
+        .alert("Unable to Update Expense", isPresented: $viewModel.isErrorPresented) {
             Button("OK", role: .cancel) {
                 viewModel.clearError()
             }

@@ -15,6 +15,7 @@ final class EditTransactionViewModel {
     private static let posixLocale = Locale(identifier: "en_US_POSIX")
 
     private(set) var conversions: [Money]
+    private(set) var errorMessage: String?
 
     var merchantName: String
     var amountText: String {
@@ -28,7 +29,6 @@ final class EditTransactionViewModel {
     var baseCurrency: CurrencyCode
     var autoConverts: Bool
     var isDeleteConfirmationPresented = false
-    var errorMessage: String?
 
     let marketRateText: String?
 
@@ -39,6 +39,15 @@ final class EditTransactionViewModel {
     private let now: () -> Date
 
     private var conversionTask: Task<Void, Never>?
+
+    var isErrorPresented: Bool {
+        get { !(errorMessage ?? "").isEmpty }
+        set {
+            if !newValue {
+                errorMessage = nil
+            }
+        }
+    }
 
     var transactionCurrency: CurrencyCode {
         transaction.money.currency
