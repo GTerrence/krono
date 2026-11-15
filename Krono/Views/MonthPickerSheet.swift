@@ -68,7 +68,7 @@ struct MonthPickerSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: KronoTheme.Spacing.lg) {
+        VStack(spacing: KronoTheme.Spacing.md) {
             header
 
             VStack(spacing: KronoTheme.Spacing.md) {
@@ -91,6 +91,7 @@ struct MonthPickerSheet: View {
                     .pickerStyle(.wheel)
                     .frame(width: 110)
                 }
+                .frame(height: 160)
                 .insetGroupedCard(padding: KronoTheme.Spacing.sm)
                 .onChange(of: selectedYear) { _, _ in
                     let maxMonth = availableMonthNumbers.upperBound
@@ -99,18 +100,18 @@ struct MonthPickerSheet: View {
                     }
                 }
 
-                if !isCurrentMonthSelected {
-                    Button("Jump to Current Month") {
-                        onSelect(currentMonth)
-                        dismiss()
-                    }
-                    .buttonStyle(.kronoSecondary)
+                Button("Jump to Current Month") {
+                    onSelect(currentMonth)
+                    dismiss()
                 }
+                .buttonStyle(.kronoSecondary)
+                .disabled(isCurrentMonthSelected)
+                .opacity(isCurrentMonthSelected ? 0.45 : 1)
             }
             .padding(.horizontal, KronoTheme.Spacing.margin)
-
-            Spacer(minLength: 0)
         }
+        .padding(.bottom, KronoTheme.Spacing.md)
+        .fixedSize(horizontal: false, vertical: true)
         .background(Color.canvasBackground)
         .tint(Color.brandPrimary)
     }
@@ -139,7 +140,8 @@ struct MonthPickerSheet: View {
             }
         }
         .padding(.horizontal, KronoTheme.Spacing.margin)
-        .padding(.vertical, KronoTheme.Spacing.md)
+        .padding(.top, KronoTheme.Spacing.lg)
+        .padding(.bottom, KronoTheme.Spacing.xs)
     }
 }
 
