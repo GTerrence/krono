@@ -8,14 +8,44 @@
 
 /* Begin PBXBuildFile section */
 		F78107E230937B9A00F25CC5 /* KronoPackages in Frameworks */ = {isa = PBXBuildFile; productRef = F78107E130937B9A00F25CC5 /* KronoPackages */; };
+		F7F584D830AC056C006B6A1E /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7F584D730AC056C006B6A1E /* WidgetKit.framework */; };
+		F7F584DA30AC056C006B6A1E /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7F584D930AC056C006B6A1E /* SwiftUI.framework */; };
+		F7F584E530AC056E006B6A1E /* KronoWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F7F584D630AC056C006B6A1E /* KronoWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F7F584E330AC056E006B6A1E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F7766F683091B7EC007B87E4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F7F584D530AC056C006B6A1E;
+			remoteInfo = KronoWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F7F584E630AC056E006B6A1E /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F7F584E530AC056E006B6A1E /* KronoWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		F7766F703091B7EC007B87E4 /* Krono.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Krono.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F7F584D630AC056C006B6A1E /* KronoWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KronoWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F7F584D730AC056C006B6A1E /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		F7F584D930AC056C006B6A1E /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		F7766F933091EACA007B87E4 /* Exceptions for "Krono" folder in "Krono" target */ = {
+		F7F5855730AC0CEB006B6A1E /* Exceptions for "Krono" folder in "Krono" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -23,15 +53,35 @@
 			);
 			target = F7766F6F3091B7EC007B87E4 /* Krono */;
 		};
+		F7F5855830AC0CF3006B6A1E /* Exceptions for "KronoWidget" folder in "KronoWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = F7F584D530AC056C006B6A1E /* KronoWidgetExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		F7766F723091B7EC007B87E4 /* Krono */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				F7766F933091EACA007B87E4 /* Exceptions for "Krono" folder in "Krono" target */,
+				F7F5855730AC0CEB006B6A1E /* Exceptions for "Krono" folder in "Krono" target */,
 			);
 			path = Krono;
+			sourceTree = "<group>";
+		};
+		F7F584DB30AC056C006B6A1E /* KronoWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F7F5855830AC0CF3006B6A1E /* Exceptions for "KronoWidget" folder in "KronoWidgetExtension" target */,
+			);
+			path = KronoWidget;
+			sourceTree = "<group>";
+		};
+		F7F584EC30AC05F1006B6A1E /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -45,6 +95,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F7F584D330AC056C006B6A1E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F7F584DA30AC056C006B6A1E /* SwiftUI.framework in Frameworks */,
+				F7F584D830AC056C006B6A1E /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -52,6 +111,8 @@
 			isa = PBXGroup;
 			children = (
 				F7766F723091B7EC007B87E4 /* Krono */,
+				F7F584DB30AC056C006B6A1E /* KronoWidget */,
+				F7F584EC30AC05F1006B6A1E /* Shared */,
 				F78107E030937B9A00F25CC5 /* Frameworks */,
 				F7766F713091B7EC007B87E4 /* Products */,
 			);
@@ -61,6 +122,7 @@
 			isa = PBXGroup;
 			children = (
 				F7766F703091B7EC007B87E4 /* Krono.app */,
+				F7F584D630AC056C006B6A1E /* KronoWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -68,6 +130,8 @@
 		F78107E030937B9A00F25CC5 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				F7F584D730AC056C006B6A1E /* WidgetKit.framework */,
+				F7F584D930AC056C006B6A1E /* SwiftUI.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -82,13 +146,16 @@
 				F7766F6C3091B7EC007B87E4 /* Sources */,
 				F7766F6D3091B7EC007B87E4 /* Frameworks */,
 				F7766F6E3091B7EC007B87E4 /* Resources */,
+				F7F584E630AC056E006B6A1E /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F7F584E430AC056E006B6A1E /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F7766F723091B7EC007B87E4 /* Krono */,
+				F7F584EC30AC05F1006B6A1E /* Shared */,
 			);
 			name = Krono;
 			packageProductDependencies = (
@@ -97,6 +164,29 @@
 			productName = Krono;
 			productReference = F7766F703091B7EC007B87E4 /* Krono.app */;
 			productType = "com.apple.product-type.application";
+		};
+		F7F584D530AC056C006B6A1E /* KronoWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F7F584E930AC056E006B6A1E /* Build configuration list for PBXNativeTarget "KronoWidgetExtension" */;
+			buildPhases = (
+				F7F584D230AC056C006B6A1E /* Sources */,
+				F7F584D330AC056C006B6A1E /* Frameworks */,
+				F7F584D430AC056C006B6A1E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F7F584DB30AC056C006B6A1E /* KronoWidget */,
+				F7F584EC30AC05F1006B6A1E /* Shared */,
+			);
+			name = KronoWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = KronoWidgetExtension;
+			productReference = F7F584D630AC056C006B6A1E /* KronoWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -109,6 +199,9 @@
 				LastUpgradeCheck = 2640;
 				TargetAttributes = {
 					F7766F6F3091B7EC007B87E4 = {
+						CreatedOnToolsVersion = 26.4;
+					};
+					F7F584D530AC056C006B6A1E = {
 						CreatedOnToolsVersion = 26.4;
 					};
 				};
@@ -128,12 +221,20 @@
 			projectRoot = "";
 			targets = (
 				F7766F6F3091B7EC007B87E4 /* Krono */,
+				F7F584D530AC056C006B6A1E /* KronoWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		F7766F6E3091B7EC007B87E4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F7F584D430AC056C006B6A1E /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -150,7 +251,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F7F584D230AC056C006B6A1E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F7F584E430AC056E006B6A1E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F7F584D530AC056C006B6A1E /* KronoWidgetExtension */;
+			targetProxy = F7F584E330AC056E006B6A1E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		F7766F793091B7EE007B87E4 /* Debug */ = {
@@ -355,6 +471,76 @@
 			};
 			name = Release;
 		};
+		F7F584E730AC056E006B6A1E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = H4B8Q4454B;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KronoWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = KronoWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = id.terrencepramono.krono.KronoWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F7F584E830AC056E006B6A1E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = H4B8Q4454B;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = KronoWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = KronoWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = id.terrencepramono.krono.KronoWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -372,6 +558,15 @@
 			buildConfigurations = (
 				F7766F7C3091B7EE007B87E4 /* Debug */,
 				F7766F7D3091B7EE007B87E4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F7F584E930AC056E006B6A1E /* Build configuration list for PBXNativeTarget "KronoWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F7F584E730AC056E006B6A1E /* Debug */,
+				F7F584E830AC056E006B6A1E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
