@@ -45,7 +45,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		F7766F933091EACA007B87E4 /* Exceptions for "Krono" folder in "Krono" target */ = {
+		F7F5855730AC0CEB006B6A1E /* Exceptions for "Krono" folder in "Krono" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -53,7 +53,7 @@
 			);
 			target = F7766F6F3091B7EC007B87E4 /* Krono */;
 		};
-		F7F584EA30AC056E006B6A1E /* Exceptions for "KronoWidget" folder in "KronoWidgetExtension" target */ = {
+		F7F5855830AC0CF3006B6A1E /* Exceptions for "KronoWidget" folder in "KronoWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -66,7 +66,7 @@
 		F7766F723091B7EC007B87E4 /* Krono */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				F7766F933091EACA007B87E4 /* Exceptions for "Krono" folder in "Krono" target */,
+				F7F5855730AC0CEB006B6A1E /* Exceptions for "Krono" folder in "Krono" target */,
 			);
 			path = Krono;
 			sourceTree = "<group>";
@@ -74,9 +74,14 @@
 		F7F584DB30AC056C006B6A1E /* KronoWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				F7F584EA30AC056E006B6A1E /* Exceptions for "KronoWidget" folder in "KronoWidgetExtension" target */,
+				F7F5855830AC0CF3006B6A1E /* Exceptions for "KronoWidget" folder in "KronoWidgetExtension" target */,
 			);
 			path = KronoWidget;
+			sourceTree = "<group>";
+		};
+		F7F584EC30AC05F1006B6A1E /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -107,6 +112,7 @@
 			children = (
 				F7766F723091B7EC007B87E4 /* Krono */,
 				F7F584DB30AC056C006B6A1E /* KronoWidget */,
+				F7F584EC30AC05F1006B6A1E /* Shared */,
 				F78107E030937B9A00F25CC5 /* Frameworks */,
 				F7766F713091B7EC007B87E4 /* Products */,
 			);
@@ -149,6 +155,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				F7766F723091B7EC007B87E4 /* Krono */,
+				F7F584EC30AC05F1006B6A1E /* Shared */,
 			);
 			name = Krono;
 			packageProductDependencies = (
@@ -172,6 +179,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				F7F584DB30AC056C006B6A1E /* KronoWidget */,
+				F7F584EC30AC05F1006B6A1E /* Shared */,
 			);
 			name = KronoWidgetExtension;
 			packageProductDependencies = (
@@ -475,6 +483,7 @@
 				INFOPLIST_FILE = KronoWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = KronoWidget;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -485,11 +494,15 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -505,6 +518,7 @@
 				INFOPLIST_FILE = KronoWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = KronoWidget;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -515,11 +529,15 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
