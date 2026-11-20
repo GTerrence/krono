@@ -3,7 +3,6 @@
 //  Krono
 //
 
-import Combine
 import CoreCurrencyEngine
 import CoreDomain
 import CorePersistence
@@ -31,11 +30,11 @@ final class LedgerViewModel {
 
     let calendar: Calendar
 
-    private let repository: TransactionRepository
+    private let repository: any TransactionRepositoryProtocol
     private let currencyStore: CurrencyStore
     private let now: () -> Date
 
-    private var cancellable: AnyCancellable?
+    private var observationTask: Task<Void, Never>?
     private var summaryTask: Task<Void, Never>?
     private var sectionsTask: Task<Void, Never>?
     private var latestTransactions: [CoreDomain.Transaction] = []
@@ -59,7 +58,7 @@ final class LedgerViewModel {
     }
 
     init(
-        repository: TransactionRepository,
+        repository: any TransactionRepositoryProtocol,
         currencyStore: CurrencyStore,
         selectedMonth: Date = Date(),
         calendar: Calendar = .current,
@@ -70,23 +69,20 @@ final class LedgerViewModel {
         self.selectedMonth = calendar.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
         self.calendar = calendar
         self.now = now
+    }
 
-        cancellable = repository.transactionsPublisher
-            .sink { [weak self] transactions in
-                guard let self else { return }
-                latestTransactions = transactions
-                guard hasLoaded else { return }
-
-                summaryTask?.cancel()
-                sectionsTask?.cancel()
-                summaryTask = Task { await self.rebuildSummary() }
-                sectionsTask = Task { await self.rebuildSections() }
-            }
+    isolated deinit {
+        observationTask?.cancel()
+        summaryTask?.cancel()
+        sectionsTask?.cancel()
     }
 
     func load() async {
         guard !hasLoaded else { return }
         hasLoaded = true
+
+        latestTransactions = await (try? repository.fetchTransactions()) ?? []
+        startObservingTransactions()
         await reloadAll()
     }
 
@@ -128,6 +124,29 @@ final class LedgerViewModel {
 
     func onCalendarTap() {
         isMonthPickerPresented = true
+    }
+
+    private func startObservingTransactions() {
+        guard observationTask == nil else { return }
+        observationTask = Task { [weak self] in
+            guard let self else { return }
+            let stream = await repository.transactions()
+            for await transactions in stream {
+                guard !Task.isCancelled else { break }
+                applyUpdatedTransactions(transactions)
+            }
+        }
+    }
+
+    private func applyUpdatedTransactions(_ transactions: [CoreDomain.Transaction]) {
+        guard transactions != latestTransactions else { return }
+        latestTransactions = transactions
+        guard hasLoaded else { return }
+
+        summaryTask?.cancel()
+        sectionsTask?.cancel()
+        summaryTask = Task { await rebuildSummary() }
+        sectionsTask = Task { await rebuildSections() }
     }
 
     private func reloadAll() async {

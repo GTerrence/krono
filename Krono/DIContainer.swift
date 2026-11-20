@@ -7,7 +7,6 @@ import CoreCurrencyEngine
 import CoreDomain
 import CorePersistence
 import Foundation
-import SwiftData
 
 @MainActor
 final class DIContainer {
@@ -30,17 +29,17 @@ final class DIContainer {
     }()
 
     private let customCurrencyStore: CurrencyStore?
-    private var cachedRepository: TransactionRepository?
+    private var cachedRepository: (any TransactionRepositoryProtocol)?
 
     private init(
-        transactionRepository: TransactionRepository? = nil,
+        transactionRepository: (any TransactionRepositoryProtocol)? = nil,
         currencyStore: CurrencyStore? = nil
     ) {
         cachedRepository = transactionRepository
         customCurrencyStore = currencyStore
     }
 
-    func resolveTransactionRepository() throws -> TransactionRepository {
+    func resolveTransactionRepository() throws -> any TransactionRepositoryProtocol {
         if let cachedRepository {
             return cachedRepository
         }
@@ -90,19 +89,54 @@ final class DIContainer {
 
         private static func makePreviewDependencies(
             transactions: [CoreDomain.Transaction]
-        ) -> (TransactionRepository, CurrencyStore) {
-            let config = ModelConfiguration(isStoredInMemoryOnly: true)
-            let container = try! ModelContainer(for: TransactionEntity.self, configurations: config)
-            let repository = TransactionRepository(container: container)
-            for transaction in transactions {
-                try? repository.save(transaction)
-            }
-
+        ) -> (any TransactionRepositoryProtocol, CurrencyStore) {
+            let repository = PreviewTransactionRepository(transactions: transactions)
             let currencyStore = CurrencyStore(
                 source: PreviewRateSource(),
                 storage: PreviewRateStorage()
             )
             return (repository, currencyStore)
+        }
+    }
+
+    private actor PreviewTransactionRepository: TransactionRepositoryProtocol {
+        private var storedTransactions: [CoreDomain.Transaction]
+
+        init(transactions: [CoreDomain.Transaction]) {
+            storedTransactions = transactions.sorted { $0.createdAt > $1.createdAt }
+        }
+
+        func transactions() -> AsyncStream<[CoreDomain.Transaction]> {
+            let snapshot = storedTransactions
+            return AsyncStream { continuation in
+                continuation.yield(snapshot)
+                continuation.finish()
+            }
+        }
+
+        func fetchTransactions(from startDate: Date?, to endDate: Date?) -> [CoreDomain.Transaction] {
+            storedTransactions.filter { transaction in
+                let matchesStart = startDate.map { transaction.createdAt >= $0 } ?? true
+                let matchesEnd = endDate.map { transaction.createdAt < $0 } ?? true
+                return matchesStart && matchesEnd
+            }
+        }
+
+        func save(_ transaction: CoreDomain.Transaction) {
+            if let index = storedTransactions.firstIndex(where: { $0.id == transaction.id }) {
+                storedTransactions[index] = transaction
+            } else {
+                storedTransactions.append(transaction)
+            }
+            storedTransactions.sort { $0.createdAt > $1.createdAt }
+        }
+
+        func delete(id: UUID) {
+            storedTransactions.removeAll { $0.id == id }
+        }
+
+        func mostRecentCategory(where matches: @Sendable (String) -> Bool) -> ExpenseCategory? {
+            storedTransactions.first(where: { matches($0.merchantName) })?.category
         }
     }
 

@@ -22,9 +22,7 @@ struct LogScreenshotExpenseIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let repository = try await MainActor.run {
-            try TransactionRepository(container: TransactionStore.makeContainer())
-        }
+        let repository = try TransactionRepository(container: TransactionStore.makeContainer())
         let receipt = try await ReceiptScanner(merchantMemory: RepositoryMerchantCategoryMemory(repository: repository))
             .scan(imageData: screenshot.data)
         guard let money = receipt.money else {
@@ -52,7 +50,7 @@ struct LogScreenshotExpenseIntent: AppIntent {
             )
         )
         let transaction = Transaction(merchantName: merchantName, money: money, category: category, isVerified: true)
-        try await MainActor.run { try repository.save(transaction) }
+        try await repository.save(transaction)
         return .result(dialog: "Saved \(Self.formatted(money)) at \(merchantName).")
     }
 }
