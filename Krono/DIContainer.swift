@@ -101,17 +101,27 @@ final class DIContainer {
 
     private actor PreviewTransactionRepository: TransactionRepositoryProtocol {
         private var storedTransactions: [CoreDomain.Transaction]
+        private var continuations: [UUID: AsyncStream<[CoreDomain.Transaction]>.Continuation] = [:]
 
         init(transactions: [CoreDomain.Transaction]) {
             storedTransactions = transactions.sorted { $0.createdAt > $1.createdAt }
         }
 
-        func transactions() -> AsyncStream<[CoreDomain.Transaction]> {
-            let snapshot = storedTransactions
-            return AsyncStream { continuation in
-                continuation.yield(snapshot)
+        isolated deinit {
+            for continuation in continuations.values {
                 continuation.finish()
             }
+        }
+
+        func transactions() -> AsyncStream<[CoreDomain.Transaction]> {
+            let id = UUID()
+            let (stream, continuation) = AsyncStream<[CoreDomain.Transaction]>.makeStream()
+            continuation.yield(storedTransactions)
+            continuations[id] = continuation
+            continuation.onTermination = { [weak self] _ in
+                Task { await self?.removeContinuation(id: id) }
+            }
+            return stream
         }
 
         func fetchTransactions(from startDate: Date?, to endDate: Date?) -> [CoreDomain.Transaction] {
@@ -129,14 +139,26 @@ final class DIContainer {
                 storedTransactions.append(transaction)
             }
             storedTransactions.sort { $0.createdAt > $1.createdAt }
+            broadcast()
         }
 
         func delete(id: UUID) {
             storedTransactions.removeAll { $0.id == id }
+            broadcast()
         }
 
         func mostRecentCategory(where matches: @Sendable (String) -> Bool) -> ExpenseCategory? {
             storedTransactions.first(where: { matches($0.merchantName) })?.category
+        }
+
+        private func broadcast() {
+            for continuation in continuations.values {
+                continuation.yield(storedTransactions)
+            }
+        }
+
+        private func removeContinuation(id: UUID) {
+            continuations[id] = nil
         }
     }
 

@@ -41,7 +41,9 @@ public actor TransactionRepository: ModelActor, TransactionRepositoryProtocol {
     }
 
     public func transactions() -> AsyncStream<[Transaction]> {
-        refreshIfNeeded(forceReload: !hasLoadedSnapshot)
+        if !hasLoadedSnapshot {
+            reloadFromStore()
+        }
         startObservingIfNeeded()
 
         let id = UUID()
@@ -97,34 +99,37 @@ public actor TransactionRepository: ModelActor, TransactionRepositoryProtocol {
             object: nil,
             queue: nil
         ) { [weak self] _ in
-            Task { await self?.refreshIfObserving() }
+            Task { await self?.reloadFromStoreIfObserving() }
         }
     }
 
     private func removeContinuation(id: UUID) {
         continuations[id] = nil
-        if continuations.isEmpty {
-            if let saveObserver {
-                NotificationCenter.default.removeObserver(saveObserver)
-                self.saveObserver = nil
-            }
-            hasLoadedSnapshot = false
+        guard continuations.isEmpty else { return }
+        if let saveObserver {
+            NotificationCenter.default.removeObserver(saveObserver)
+            self.saveObserver = nil
         }
+        hasLoadedSnapshot = false
+        latestTransactions = []
     }
 
-    private func refreshIfObserving() {
+    private func reloadFromStoreIfObserving() {
         guard !continuations.isEmpty else {
             hasLoadedSnapshot = false
+            latestTransactions = []
             return
         }
-        refreshIfNeeded(forceReload: true)
+        reloadFromStore()
     }
 
-    private func refreshIfNeeded(forceReload: Bool) {
-        guard forceReload else { return }
+    private func reloadFromStore() {
         let descriptor = FetchDescriptor<TransactionEntity>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
         guard let entities = try? modelContext.fetch(descriptor) else { return }
-        let transactions = entities.compactMap { try? $0.makeTransaction() }
+        publish(entities.compactMap { try? $0.makeTransaction() })
+    }
+
+    private func publish(_ transactions: [Transaction]) {
         let didChange = !hasLoadedSnapshot || transactions != latestTransactions
         hasLoadedSnapshot = true
         guard didChange else { return }

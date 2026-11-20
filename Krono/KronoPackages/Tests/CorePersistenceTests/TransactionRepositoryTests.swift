@@ -6,7 +6,7 @@ import Testing
 
 struct TransactionRepositoryTests {
     @Test
-    func publishesOwnSavesDeletesExternalContextSavesAndDateRangeFetches() async throws {
+    func streamsOwnSavesDeletesExternalContextSavesAndDateRangeFetches() async throws {
         let container = try ModelContainer(
             for: TransactionEntity.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
@@ -31,6 +31,11 @@ struct TransactionRepositoryTests {
         try await repository.save(first)
         #expect(await iterator.next() == [first])
 
+        // Re-saving an identical transaction is deduplicated and a new subscriber immediately sees latest snapshot.
+        try await repository.save(first)
+        var secondIterator = await repository.transactions().makeAsyncIterator()
+        #expect(await secondIterator.next() == [first])
+
         var edited = first
         edited.merchantName = "Kopi Kenangan"
         edited.money = try Money(amount: Decimal(12), currency: .eur)
@@ -40,6 +45,7 @@ struct TransactionRepositoryTests {
         let afterEdit = try #require(await iterator.next())
         #expect(afterEdit == [edited])
         #expect(afterEdit.first?.createdAt == first.createdAt)
+        #expect(await secondIterator.next() == [edited])
 
         let other = ModelContext(container)
         other.insert(TransactionEntity(second))

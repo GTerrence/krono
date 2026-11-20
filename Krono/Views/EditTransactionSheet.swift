@@ -71,6 +71,7 @@ struct EditTransactionSheet: View {
                     }
                 }
             }
+            .disabled(viewModel.isSaving)
             Button("Cancel", role: .cancel) { }
         } message: {
             Text("This expense will be permanently removed from your ledger.")

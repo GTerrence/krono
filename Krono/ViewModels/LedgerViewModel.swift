@@ -38,6 +38,7 @@ final class LedgerViewModel {
     private var summaryTask: Task<Void, Never>?
     private var sectionsTask: Task<Void, Never>?
     private var latestTransactions: [CoreDomain.Transaction] = []
+    private var hasStartedInitialLoad = false
     private var hasLoaded = false
 
     var periodTitle: String {
@@ -78,17 +79,18 @@ final class LedgerViewModel {
     }
 
     func load() async {
-        guard !hasLoaded else { return }
-        hasLoaded = true
-
-        latestTransactions = await (try? repository.fetchTransactions()) ?? []
-        startObservingTransactions()
-        await reloadAll()
+        guard !hasStartedInitialLoad else { return }
+        hasStartedInitialLoad = true
+        await fetchAndReload()
     }
 
     func retry() {
         Task {
-            await reloadAll()
+            if hasLoaded {
+                await reloadAll()
+            } else {
+                await fetchAndReload()
+            }
         }
     }
 
@@ -128,11 +130,10 @@ final class LedgerViewModel {
 
     private func startObservingTransactions() {
         guard observationTask == nil else { return }
-        observationTask = Task { [weak self] in
-            guard let self else { return }
+        observationTask = Task { [weak self, repository] in
             let stream = await repository.transactions()
             for await transactions in stream {
-                guard !Task.isCancelled else { break }
+                guard let self, !Task.isCancelled else { break }
                 applyUpdatedTransactions(transactions)
             }
         }
@@ -147,6 +148,32 @@ final class LedgerViewModel {
         sectionsTask?.cancel()
         summaryTask = Task { await rebuildSummary() }
         sectionsTask = Task { await rebuildSections() }
+    }
+
+    private func fetchAndReload() async {
+        summaryTask?.cancel()
+        sectionsTask?.cancel()
+
+        if summaryState.value == nil {
+            summaryState = .loading
+        }
+        if sectionsState.value == nil {
+            sectionsState = .loading
+        }
+
+        do {
+            latestTransactions = try await repository.fetchTransactions()
+            hasLoaded = true
+            startObservingTransactions()
+            await reloadAll()
+        } catch {
+            let content = ErrorStateContent(
+                title: "Unable to Load Expenses",
+                description: error.localizedDescription
+            )
+            summaryState = .error(content, summaryState.value)
+            sectionsState = .error(content, sectionsState.value)
+        }
     }
 
     private func reloadAll() async {
