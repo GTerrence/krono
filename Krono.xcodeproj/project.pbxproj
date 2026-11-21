@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F74B346330AF073C00C3F763 /* KronoPackages in Frameworks */ = {isa = PBXBuildFile; productRef = F74B346230AF073C00C3F763 /* KronoPackages */; };
 		F78107E230937B9A00F25CC5 /* KronoPackages in Frameworks */ = {isa = PBXBuildFile; productRef = F78107E130937B9A00F25CC5 /* KronoPackages */; };
 		F7F584D830AC056C006B6A1E /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7F584D730AC056C006B6A1E /* WidgetKit.framework */; };
 		F7F584DA30AC056C006B6A1E /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7F584D930AC056C006B6A1E /* SwiftUI.framework */; };
@@ -38,6 +39,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F74B346130AF072700C3F763 /* KronoWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KronoWidgetExtension.entitlements; sourceTree = "<group>"; };
 		F7766F703091B7EC007B87E4 /* Krono.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Krono.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F7F584D630AC056C006B6A1E /* KronoWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KronoWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F7F584D730AC056C006B6A1E /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
@@ -100,6 +102,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F7F584DA30AC056C006B6A1E /* SwiftUI.framework in Frameworks */,
+				F74B346330AF073C00C3F763 /* KronoPackages in Frameworks */,
 				F7F584D830AC056C006B6A1E /* WidgetKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -110,6 +113,7 @@
 		F7766F673091B7EC007B87E4 = {
 			isa = PBXGroup;
 			children = (
+				F74B346130AF072700C3F763 /* KronoWidgetExtension.entitlements */,
 				F7766F723091B7EC007B87E4 /* Krono */,
 				F7F584DB30AC056C006B6A1E /* KronoWidget */,
 				F7F584EC30AC05F1006B6A1E /* Shared */,
@@ -183,6 +187,7 @@
 			);
 			name = KronoWidgetExtension;
 			packageProductDependencies = (
+				F74B346230AF073C00C3F763 /* KronoPackages */,
 			);
 			productName = KronoWidgetExtension;
 			productReference = F7F584D630AC056C006B6A1E /* KronoWidgetExtension.appex */;
@@ -476,6 +481,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = KronoWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H4B8Q4454B;
@@ -511,6 +517,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = KronoWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = H4B8Q4454B;
@@ -574,6 +581,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		F74B346230AF073C00C3F763 /* KronoPackages */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KronoPackages;
+		};
 		F78107E130937B9A00F25CC5 /* KronoPackages */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KronoPackages;

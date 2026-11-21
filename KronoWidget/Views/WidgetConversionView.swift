@@ -3,6 +3,7 @@
 //  KronoWidget
 //
 
+import AppIntents
 import SwiftUI
 
 struct WidgetConversionView: View {
@@ -37,11 +38,14 @@ struct WidgetConversionView: View {
                     .foregroundStyle(Color.labelSecondary)
             }
 
-            WidgetSparklineView()
+            Spacer(minLength: 0)
 
-            cycleCurrencyPill
+            Button(intent: CycleWidgetCurrencyIntent()) {
+                cycleCurrencyPill
+            }
+            .buttonStyle(.plain)
         }
-        .frame(maxWidth: 124, alignment: .leading)
+        .frame(maxWidth: 124, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

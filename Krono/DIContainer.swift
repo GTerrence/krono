@@ -19,8 +19,8 @@ final class DIContainer {
 
         let rateStorageURL = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: PersistenceStore.appGroupIdentifier)?
-            .appending(path: "exchange-rates.json")
-            ?? FileManager.default.temporaryDirectory.appending(path: "exchange-rates.json")
+            .appending(path: KronoWidgetConstants.exchangeRatesFileName)
+            ?? FileManager.default.temporaryDirectory.appending(path: KronoWidgetConstants.exchangeRatesFileName)
 
         return CurrencyStore(
             source: FrankfurterAPIClient(),
@@ -28,16 +28,20 @@ final class DIContainer {
         )
     }()
 
+    let widgetReloader: any WidgetTimelineReloading
+
     private let customCurrencyStore: CurrencyStore?
     private var cachedRepository: (any TransactionRepositoryProtocol)?
     private var cachedTransactionStore: TransactionStore?
 
     private init(
         transactionRepository: (any TransactionRepositoryProtocol)? = nil,
-        currencyStore: CurrencyStore? = nil
+        currencyStore: CurrencyStore? = nil,
+        widgetReloader: any WidgetTimelineReloading = SystemWidgetTimelineReloader()
     ) {
         cachedRepository = transactionRepository
         customCurrencyStore = currencyStore
+        self.widgetReloader = widgetReloader
     }
 
     func resolveTransactionRepository() throws -> any TransactionRepositoryProtocol {
@@ -56,7 +60,10 @@ final class DIContainer {
             return cachedTransactionStore
         }
 
-        let store = try TransactionStore(repository: resolveTransactionRepository())
+        let store = try TransactionStore(
+            repository: resolveTransactionRepository(),
+            widgetReloader: widgetReloader
+        )
         cachedTransactionStore = store
         return store
     }

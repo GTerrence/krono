@@ -32,7 +32,7 @@ struct LogScreenshotExpenseIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let repository = try TransactionRepository(container: PersistenceStore.makeContainer())
+        let repository = try await DIContainer.shared.resolveTransactionRepository()
         let receipt = try await ReceiptScanner(merchantMemory: RepositoryMerchantCategoryMemory(repository: repository))
             .scan(imageData: screenshot.data)
         guard let money = receipt.money else {
@@ -61,6 +61,7 @@ struct LogScreenshotExpenseIntent: AppIntent {
         )
         let transaction = Transaction(merchantName: merchantName, money: money, category: category, isVerified: true)
         try await repository.save(transaction)
+        await DIContainer.shared.widgetReloader.reloadExpenseWidget()
         return .result(dialog: "Saved \(Self.formatted(money)) at \(merchantName).")
     }
 }
