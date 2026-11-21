@@ -9,7 +9,17 @@ struct LogScreenshotExpenseIntent: AppIntent {
     static let title: LocalizedStringResource = "Log Screenshot Expense"
     static let description = IntentDescription("Reads a payment screenshot, confirms the expense, and saves it.")
 
-    @Parameter(title: "Screenshot", supportedContentTypes: [.image]) var screenshot: IntentFile
+    static var parameterSummary: some ParameterSummary {
+        Summary("Log expense from \(\.$screenshot)") {
+            \.$merchant
+        }
+    }
+
+    @Parameter(
+        title: "Screenshot",
+        supportedContentTypes: [.image],
+        inputConnectionBehavior: .connectToPreviousIntentResult
+    ) var screenshot: IntentFile
     @Parameter(title: "Merchant", requestValueDialog: "What's the merchant?") var merchant: String?
 
     private static func formatted(_ money: Money) -> String {
