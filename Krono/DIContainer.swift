@@ -19,8 +19,8 @@ final class DIContainer {
 
         let rateStorageURL = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: PersistenceStore.appGroupIdentifier)?
-            .appending(path: "exchange-rates.json")
-            ?? FileManager.default.temporaryDirectory.appending(path: "exchange-rates.json")
+            .appending(path: KronoWidgetConstants.exchangeRatesFileName)
+            ?? FileManager.default.temporaryDirectory.appending(path: KronoWidgetConstants.exchangeRatesFileName)
 
         return CurrencyStore(
             source: FrankfurterAPIClient(),
@@ -29,15 +29,27 @@ final class DIContainer {
     }()
 
     private let customCurrencyStore: CurrencyStore?
+    private let widgetReloader: any WidgetTimelineReloading
     private var cachedRepository: (any TransactionRepositoryProtocol)?
     private var cachedTransactionStore: TransactionStore?
+    private var repositoryMutationTask: Task<Void, Never>?
+
+    isolated deinit {
+        repositoryMutationTask?.cancel()
+    }
 
     private init(
         transactionRepository: (any TransactionRepositoryProtocol)? = nil,
-        currencyStore: CurrencyStore? = nil
+        currencyStore: CurrencyStore? = nil,
+        widgetReloader: any WidgetTimelineReloading = SystemWidgetTimelineReloader()
     ) {
         cachedRepository = transactionRepository
         customCurrencyStore = currencyStore
+        self.widgetReloader = widgetReloader
+
+        if let transactionRepository {
+            observeMutations(on: transactionRepository)
+        }
     }
 
     func resolveTransactionRepository() throws -> any TransactionRepositoryProtocol {
@@ -48,6 +60,7 @@ final class DIContainer {
         let container = try PersistenceStore.makeContainer()
         let repository = TransactionRepository(container: container)
         cachedRepository = repository
+        observeMutations(on: repository)
         return repository
     }
 
@@ -66,6 +79,18 @@ final class DIContainer {
             transactionStore: resolveTransactionStore(),
             currencyStore: currencyStore
         )
+    }
+
+    private func observeMutations(on repository: any TransactionRepositoryProtocol) {
+        repositoryMutationTask?.cancel()
+        let reloader = widgetReloader
+        repositoryMutationTask = Task {
+            let stream = await repository.changes()
+            for await _ in stream {
+                guard !Task.isCancelled else { break }
+                reloader.reloadExpenseWidget()
+            }
+        }
     }
 }
 

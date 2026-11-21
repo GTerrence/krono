@@ -9,7 +9,7 @@ import SwiftUI
 import WidgetKit
 
 struct KronoWidget: Widget {
-    let kind = "KronoWidget"
+    let kind = KronoWidgetConstants.widgetKind
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: KronoProvider()) { entry in

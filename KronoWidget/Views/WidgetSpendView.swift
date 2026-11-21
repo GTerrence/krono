@@ -31,13 +31,30 @@ struct WidgetSpendView: View {
                 }
             }
 
+            Spacer(minLength: 0)
+
             transactionBadge
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 private extension WidgetSpendView {
+    var transactionCountText: String {
+        summary.transactionCount == 1
+            ? "1 Transaction"
+            : "\(summary.transactionCount) Transactions"
+    }
+
+    @ViewBuilder
+    var updatedLabel: some View {
+        if let lastUpdated = summary.lastUpdated, summary.transactionCount > 0 {
+            Text("Updated \(Text(lastUpdated, style: .relative)) ago")
+        } else {
+            Text("No spend today")
+        }
+    }
+
     var transactionBadge: some View {
         HStack(spacing: 6) {
             Image(systemName: "banknote.fill")
@@ -50,13 +67,14 @@ private extension WidgetSpendView {
                 )
 
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(summary.transactionCount) Transactions")
+                Text(transactionCountText)
                     .kronoTextStyle(.caption2)
                     .foregroundStyle(Color.labelPrimary)
 
-                Text("Updated 2m ago")
+                updatedLabel
                     .kronoTextStyle(.caption2)
                     .foregroundStyle(Color.labelSecondary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 0)

@@ -17,11 +17,23 @@ struct KronoProvider: TimelineProvider {
         .preview
     }
 
-    func getSnapshot(in _: Context, completion: @escaping (KronoWidgetEntry) -> Void) {
-        completion(.preview)
+    func getSnapshot(in context: Context, completion: @escaping (KronoWidgetEntry) -> Void) {
+        if context.isPreview {
+            completion(.preview)
+            return
+        }
+        nonisolated(unsafe) let completion = completion
+        Task {
+            let entry = await WidgetDIContainer.shared.makeCurrentEntry()
+            completion(entry)
+        }
     }
 
     func getTimeline(in _: Context, completion: @escaping (Timeline<KronoWidgetEntry>) -> Void) {
-        completion(Timeline(entries: [.preview], policy: .atEnd))
+        nonisolated(unsafe) let completion = completion
+        Task {
+            let timeline = await WidgetDIContainer.shared.makeTimeline()
+            completion(timeline)
+        }
     }
 }
