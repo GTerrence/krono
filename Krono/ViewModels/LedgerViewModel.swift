@@ -3,7 +3,6 @@
 //  Krono
 //
 
-import Combine
 import CoreCurrencyEngine
 import CoreDomain
 import CorePersistence
@@ -31,14 +30,15 @@ final class LedgerViewModel {
 
     let calendar: Calendar
 
-    private let repository: TransactionRepository
+    private let transactionStore: TransactionStore
     private let currencyStore: CurrencyStore
-    private let now: () -> Date
+    private let now: @Sendable () -> Date
 
-    private var cancellable: AnyCancellable?
+    private var observationTask: Task<Void, Never>?
     private var summaryTask: Task<Void, Never>?
     private var sectionsTask: Task<Void, Never>?
     private var latestTransactions: [CoreDomain.Transaction] = []
+    private var hasStartedInitialLoad = false
     private var hasLoaded = false
 
     var periodTitle: String {
@@ -59,40 +59,38 @@ final class LedgerViewModel {
     }
 
     init(
-        repository: TransactionRepository,
+        transactionStore: TransactionStore,
         currencyStore: CurrencyStore,
         selectedMonth: Date = Date(),
         calendar: Calendar = .current,
-        now: @escaping () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
-        self.repository = repository
+        self.transactionStore = transactionStore
         self.currencyStore = currencyStore
         self.selectedMonth = calendar.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
         self.calendar = calendar
         self.now = now
+    }
 
-        cancellable = repository.transactionsPublisher
-            .sink { [weak self] transactions in
-                guard let self else { return }
-                latestTransactions = transactions
-                guard hasLoaded else { return }
-
-                summaryTask?.cancel()
-                sectionsTask?.cancel()
-                summaryTask = Task { await self.rebuildSummary() }
-                sectionsTask = Task { await self.rebuildSections() }
-            }
+    isolated deinit {
+        observationTask?.cancel()
+        summaryTask?.cancel()
+        sectionsTask?.cancel()
     }
 
     func load() async {
-        guard !hasLoaded else { return }
-        hasLoaded = true
-        await reloadAll()
+        guard !hasStartedInitialLoad else { return }
+        hasStartedInitialLoad = true
+        await fetchAndReload()
     }
 
     func retry() {
         Task {
-            await reloadAll()
+            if hasLoaded {
+                await reloadAll()
+            } else {
+                await fetchAndReload()
+            }
         }
     }
 
@@ -119,7 +117,7 @@ final class LedgerViewModel {
             transaction: transaction,
             conversions: selectedConversions,
             marketRateText: marketRateText,
-            repository: repository,
+            repository: transactionStore.repository,
             currencyStore: currencyStore,
             calendar: calendar,
             now: now
@@ -128,6 +126,56 @@ final class LedgerViewModel {
 
     func onCalendarTap() {
         isMonthPickerPresented = true
+    }
+
+    private func startObservingTransactions() {
+        guard observationTask == nil else { return }
+        let store = transactionStore
+        observationTask = Task { [weak self] in
+            let updates = Observations { store.transactions }
+            for await transactions in updates {
+                guard let self, !Task.isCancelled else { break }
+                applyUpdatedTransactions(transactions)
+            }
+        }
+    }
+
+    private func applyUpdatedTransactions(_ transactions: [CoreDomain.Transaction]) {
+        guard transactions != latestTransactions else { return }
+        latestTransactions = transactions
+        guard hasLoaded else { return }
+
+        summaryTask?.cancel()
+        sectionsTask?.cancel()
+        summaryTask = Task { await rebuildSummary() }
+        sectionsTask = Task { await rebuildSections() }
+    }
+
+    private func fetchAndReload() async {
+        summaryTask?.cancel()
+        sectionsTask?.cancel()
+
+        if summaryState.value == nil {
+            summaryState = .loading
+        }
+        if sectionsState.value == nil {
+            sectionsState = .loading
+        }
+
+        do {
+            try await transactionStore.load()
+            latestTransactions = transactionStore.transactions
+            hasLoaded = true
+            startObservingTransactions()
+            await reloadAll()
+        } catch {
+            let content = ErrorStateContent(
+                title: "Unable to Load Expenses",
+                description: error.localizedDescription
+            )
+            summaryState = .error(content, summaryState.value)
+            sectionsState = .error(content, sectionsState.value)
+        }
     }
 
     private func reloadAll() async {

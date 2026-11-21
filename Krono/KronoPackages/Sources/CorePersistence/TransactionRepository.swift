@@ -1,58 +1,87 @@
-import Combine
 import CoreDomain
 import Foundation
 import SwiftData
 
-@MainActor
-public final class TransactionRepository {
-    private let context: ModelContext
-    private let subject = CurrentValueSubject<[Transaction], Never>([])
-    private var saveObserver: AnyCancellable?
+public protocol TransactionRepositoryProtocol: Sendable {
+    func changes() async -> AsyncStream<Void>
+    func fetchTransactions(from startDate: Date?, to endDate: Date?) async throws -> [Transaction]
+    func save(_ transaction: Transaction) async throws
+    func delete(id: UUID) async throws
+    func mostRecentCategory(where matches: @Sendable (String) -> Bool) async throws -> ExpenseCategory?
+}
 
-    public var transactionsPublisher: AnyPublisher<[Transaction], Never> {
-        subject.eraseToAnyPublisher()
+public extension TransactionRepositoryProtocol {
+    func fetchTransactions(from startDate: Date? = nil, to endDate: Date? = nil) async throws -> [Transaction] {
+        try await fetchTransactions(from: startDate, to: endDate)
     }
+}
+
+public actor TransactionRepository: ModelActor, TransactionRepositoryProtocol {
+    public nonisolated let modelContainer: ModelContainer
+    public nonisolated let modelExecutor: any ModelExecutor
 
     public init(container: ModelContainer) {
-        context = ModelContext(container)
-        saveObserver = NotificationCenter.default.publisher(for: ModelContext.didSave)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                MainActor.assumeIsolated { self?.refresh() }
+        let context = ModelContext(container)
+        modelContainer = container
+        modelExecutor = DefaultSerialModelExecutor(modelContext: context)
+    }
+
+    public func changes() -> AsyncStream<Void> {
+        let targetContainerID = ObjectIdentifier(modelContainer)
+
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            nonisolated(unsafe) let observer = NotificationCenter.default.addObserver(
+                forName: ModelContext.didSave,
+                object: nil,
+                queue: nil
+            ) { notification in
+                guard let context = notification.object as? ModelContext,
+                      ObjectIdentifier(context.container) == targetContainerID
+                else {
+                    return
+                }
+                continuation.yield(())
             }
-        refresh()
+
+            continuation.onTermination = { _ in
+                NotificationCenter.default.removeObserver(observer)
+            }
+        }
+    }
+
+    public func fetchTransactions(from startDate: Date? = nil, to endDate: Date? = nil) throws -> [Transaction] {
+        let lowerBound = startDate ?? .distantPast
+        let upperBound = endDate ?? .distantFuture
+        let descriptor = FetchDescriptor<TransactionEntity>(
+            predicate: #Predicate { entity in
+                entity.createdAt >= lowerBound && entity.createdAt < upperBound
+            },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+        )
+
+        return try modelContext.fetch(descriptor).compactMap { try? $0.makeTransaction() }
     }
 
     public func save(_ transaction: Transaction) throws {
         let id = transaction.id
         let descriptor = FetchDescriptor<TransactionEntity>(predicate: #Predicate { $0.id == id })
-        if let existing = try context.fetch(descriptor).first {
+        if let existing = try modelContext.fetch(descriptor).first {
             existing.update(from: transaction)
         } else {
-            context.insert(TransactionEntity(transaction))
+            modelContext.insert(TransactionEntity(transaction))
         }
-        try context.save()
-        refresh()
+        try modelContext.save()
     }
 
     public func delete(id: UUID) throws {
         let descriptor = FetchDescriptor<TransactionEntity>(predicate: #Predicate { $0.id == id })
-        guard let existing = try context.fetch(descriptor).first else { return }
-        context.delete(existing)
-        try context.save()
-        refresh()
+        guard let existing = try modelContext.fetch(descriptor).first else { return }
+        modelContext.delete(existing)
+        try modelContext.save()
     }
 
-    public func mostRecentCategory(where matches: (String) -> Bool) throws -> ExpenseCategory? {
+    public func mostRecentCategory(where matches: @Sendable (String) -> Bool) throws -> ExpenseCategory? {
         let descriptor = FetchDescriptor<TransactionEntity>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
-        return try context.fetch(descriptor).first(where: { matches($0.merchantName) })?.category
-    }
-
-    private func refresh() {
-        let descriptor = FetchDescriptor<TransactionEntity>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
-        guard let entities = try? context.fetch(descriptor) else { return }
-        let transactions = entities.compactMap { try? $0.makeTransaction() }
-        guard transactions != subject.value else { return }
-        subject.send(transactions)
+        return try modelContext.fetch(descriptor).first(where: { matches($0.merchantName) })?.category
     }
 }

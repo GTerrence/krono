@@ -7,7 +7,6 @@ import CoreCurrencyEngine
 import CoreDomain
 import CorePersistence
 import Foundation
-import SwiftData
 
 @MainActor
 final class DIContainer {
@@ -19,7 +18,7 @@ final class DIContainer {
         }
 
         let rateStorageURL = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: TransactionStore.appGroupIdentifier)?
+            .containerURL(forSecurityApplicationGroupIdentifier: PersistenceStore.appGroupIdentifier)?
             .appending(path: "exchange-rates.json")
             ?? FileManager.default.temporaryDirectory.appending(path: "exchange-rates.json")
 
@@ -30,30 +29,41 @@ final class DIContainer {
     }()
 
     private let customCurrencyStore: CurrencyStore?
-    private var cachedRepository: TransactionRepository?
+    private var cachedRepository: (any TransactionRepositoryProtocol)?
+    private var cachedTransactionStore: TransactionStore?
 
     private init(
-        transactionRepository: TransactionRepository? = nil,
+        transactionRepository: (any TransactionRepositoryProtocol)? = nil,
         currencyStore: CurrencyStore? = nil
     ) {
         cachedRepository = transactionRepository
         customCurrencyStore = currencyStore
     }
 
-    func resolveTransactionRepository() throws -> TransactionRepository {
+    func resolveTransactionRepository() throws -> any TransactionRepositoryProtocol {
         if let cachedRepository {
             return cachedRepository
         }
 
-        let container = try TransactionStore.makeContainer()
+        let container = try PersistenceStore.makeContainer()
         let repository = TransactionRepository(container: container)
         cachedRepository = repository
         return repository
     }
 
+    func resolveTransactionStore() throws -> TransactionStore {
+        if let cachedTransactionStore {
+            return cachedTransactionStore
+        }
+
+        let store = try TransactionStore(repository: resolveTransactionRepository())
+        cachedTransactionStore = store
+        return store
+    }
+
     func makeLedgerViewModel() throws -> LedgerViewModel {
         try LedgerViewModel(
-            repository: resolveTransactionRepository(),
+            transactionStore: resolveTransactionStore(),
             currencyStore: currencyStore
         )
     }
@@ -65,9 +75,9 @@ final class DIContainer {
             transactions: [CoreDomain.Transaction] = LedgerMockData.sections.flatMap(\.items),
             selectedMonth: Date = Date()
         ) -> LedgerViewModel {
-            let (repository, currencyStore) = makePreviewDependencies(transactions: transactions)
+            let (transactionStore, currencyStore) = makePreviewDependencies(transactions: transactions)
             return LedgerViewModel(
-                repository: repository,
+                transactionStore: transactionStore,
                 currencyStore: currencyStore,
                 selectedMonth: selectedMonth
             )
@@ -78,31 +88,73 @@ final class DIContainer {
             conversions: [Money] = LedgerMockData.sections[0].conversions[LedgerMockData.sections[0].items[0].id] ?? [],
             marketRateText: String? = LedgerMockData.marketRateText
         ) -> EditTransactionViewModel {
-            let (repository, currencyStore) = makePreviewDependencies(transactions: [transaction])
+            let (transactionStore, currencyStore) = makePreviewDependencies(transactions: [transaction])
             return EditTransactionViewModel(
                 transaction: transaction,
                 conversions: conversions,
                 marketRateText: marketRateText,
-                repository: repository,
+                repository: transactionStore.repository,
                 currencyStore: currencyStore
             )
         }
 
         private static func makePreviewDependencies(
             transactions: [CoreDomain.Transaction]
-        ) -> (TransactionRepository, CurrencyStore) {
-            let config = ModelConfiguration(isStoredInMemoryOnly: true)
-            let container = try! ModelContainer(for: TransactionEntity.self, configurations: config)
-            let repository = TransactionRepository(container: container)
-            for transaction in transactions {
-                try? repository.save(transaction)
-            }
-
+        ) -> (TransactionStore, CurrencyStore) {
+            let repository = PreviewTransactionRepository(transactions: transactions)
+            let transactionStore = TransactionStore(repository: repository)
             let currencyStore = CurrencyStore(
                 source: PreviewRateSource(),
                 storage: PreviewRateStorage()
             )
-            return (repository, currencyStore)
+            return (transactionStore, currencyStore)
+        }
+    }
+
+    private actor PreviewTransactionRepository: TransactionRepositoryProtocol {
+        private var storedTransactions: [CoreDomain.Transaction]
+        private var changeContinuation: AsyncStream<Void>.Continuation?
+
+        init(transactions: [CoreDomain.Transaction]) {
+            storedTransactions = transactions.sorted { $0.createdAt > $1.createdAt }
+        }
+
+        isolated deinit {
+            changeContinuation?.finish()
+        }
+
+        func changes() -> AsyncStream<Void> {
+            changeContinuation?.finish()
+            return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+                changeContinuation = continuation
+            }
+        }
+
+        func fetchTransactions(from startDate: Date?, to endDate: Date?) -> [CoreDomain.Transaction] {
+            storedTransactions.filter { transaction in
+                let matchesStart = startDate.map { transaction.createdAt >= $0 } ?? true
+                let matchesEnd = endDate.map { transaction.createdAt < $0 } ?? true
+                return matchesStart && matchesEnd
+            }
+        }
+
+        func save(_ transaction: CoreDomain.Transaction) {
+            if let index = storedTransactions.firstIndex(where: { $0.id == transaction.id }) {
+                storedTransactions[index] = transaction
+            } else {
+                storedTransactions.append(transaction)
+            }
+            storedTransactions.sort { $0.createdAt > $1.createdAt }
+            changeContinuation?.yield(())
+        }
+
+        func delete(id: UUID) {
+            storedTransactions.removeAll { $0.id == id }
+            changeContinuation?.yield(())
+        }
+
+        func mostRecentCategory(where matches: @Sendable (String) -> Bool) -> ExpenseCategory? {
+            storedTransactions.first(where: { matches($0.merchantName) })?.category
         }
     }
 

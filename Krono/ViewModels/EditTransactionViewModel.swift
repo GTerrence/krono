@@ -16,6 +16,7 @@ final class EditTransactionViewModel {
 
     private(set) var conversions: [Money]
     private(set) var errorMessage: String?
+    private(set) var isSaving = false
 
     var merchantName: String
     var amountText: String {
@@ -33,7 +34,7 @@ final class EditTransactionViewModel {
     let marketRateText: String?
 
     private let transaction: CoreDomain.Transaction
-    private let repository: TransactionRepository
+    private let repository: any TransactionRepositoryProtocol
     private let currencyStore: CurrencyStore?
     private let calendar: Calendar
     private let now: () -> Date
@@ -123,7 +124,7 @@ final class EditTransactionViewModel {
         transaction: CoreDomain.Transaction,
         conversions: [Money] = [],
         marketRateText: String? = nil,
-        repository: TransactionRepository,
+        repository: any TransactionRepositoryProtocol,
         currencyStore: CurrencyStore? = nil,
         calendar: Calendar = .current,
         now: @escaping () -> Date = { Date() }
@@ -176,8 +177,10 @@ final class EditTransactionViewModel {
         return Decimal(string: normalized, locale: posixLocale)
     }
 
-    func save() -> Bool {
-        guard canSave, let amount = parsedAmount else { return false }
+    func save() async -> Bool {
+        guard canSave, !isSaving, let amount = parsedAmount else { return false }
+        isSaving = true
+        defer { isSaving = false }
 
         do {
             let money = try Money(amount: amount, currency: transaction.money.currency)
@@ -186,7 +189,7 @@ final class EditTransactionViewModel {
             updated.money = money
             updated.category = category
             updated.isVerified = true
-            try repository.save(updated)
+            try await repository.save(updated)
             errorMessage = nil
             return true
         } catch {
@@ -195,9 +198,13 @@ final class EditTransactionViewModel {
         }
     }
 
-    func delete() -> Bool {
+    func delete() async -> Bool {
+        guard !isSaving else { return false }
+        isSaving = true
+        defer { isSaving = false }
+
         do {
-            try repository.delete(id: transaction.id)
+            try await repository.delete(id: transaction.id)
             errorMessage = nil
             return true
         } catch {

@@ -3,11 +3,9 @@ import CorePersistence
 import CoreReceiptParser
 
 struct RepositoryMerchantCategoryMemory: MerchantCategoryMemory {
-    let repository: TransactionRepository
+    let repository: any TransactionRepositoryProtocol
 
     func mostRecentCategory(forMerchant merchantName: String) async -> ExpenseCategory? {
-        await MainActor.run {
-            try? repository.mostRecentCategory { ReceiptVocabulary.normalizedMerchant($0) == merchantName }
-        }
+        try? await repository.mostRecentCategory { ReceiptVocabulary.normalizedMerchant($0) == merchantName }
     }
 }

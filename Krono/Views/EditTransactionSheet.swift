@@ -65,10 +65,13 @@ struct EditTransactionSheet: View {
             titleVisibility: .visible
         ) {
             Button("Delete Expense", role: .destructive) {
-                if viewModel.delete() {
-                    dismiss()
+                Task {
+                    if await viewModel.delete() {
+                        dismiss()
+                    }
                 }
             }
+            .disabled(viewModel.isSaving)
             Button("Cancel", role: .cancel) { }
         } message: {
             Text("This expense will be permanently removed from your ledger.")
@@ -94,17 +97,20 @@ struct EditTransactionSheet: View {
                 }
                 .kronoTextStyle(.body)
                 .foregroundStyle(Color.brandPrimary)
+                .disabled(viewModel.isSaving)
 
                 Spacer()
 
                 Button("Done") {
-                    if viewModel.save() {
-                        dismiss()
+                    Task {
+                        if await viewModel.save() {
+                            dismiss()
+                        }
                     }
                 }
                 .kronoTextStyle(.headline)
-                .foregroundStyle(viewModel.canSave ? Color.brandPrimary : Color.labelTertiary)
-                .disabled(!viewModel.canSave)
+                .foregroundStyle(viewModel.canSave && !viewModel.isSaving ? Color.brandPrimary : Color.labelTertiary)
+                .disabled(!viewModel.canSave || viewModel.isSaving)
             }
         }
         .padding(.horizontal, KronoTheme.Spacing.margin)
@@ -309,6 +315,7 @@ struct EditTransactionSheet: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(viewModel.isSaving)
         .insetGroupedCard(padding: 0)
     }
 
