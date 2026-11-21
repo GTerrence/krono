@@ -28,15 +28,11 @@ final class DIContainer {
         )
     }()
 
+    let widgetReloader: any WidgetTimelineReloading
+
     private let customCurrencyStore: CurrencyStore?
-    private let widgetReloader: any WidgetTimelineReloading
     private var cachedRepository: (any TransactionRepositoryProtocol)?
     private var cachedTransactionStore: TransactionStore?
-    private var repositoryMutationTask: Task<Void, Never>?
-
-    isolated deinit {
-        repositoryMutationTask?.cancel()
-    }
 
     private init(
         transactionRepository: (any TransactionRepositoryProtocol)? = nil,
@@ -46,10 +42,6 @@ final class DIContainer {
         cachedRepository = transactionRepository
         customCurrencyStore = currencyStore
         self.widgetReloader = widgetReloader
-
-        if let transactionRepository {
-            observeMutations(on: transactionRepository)
-        }
     }
 
     func resolveTransactionRepository() throws -> any TransactionRepositoryProtocol {
@@ -60,7 +52,6 @@ final class DIContainer {
         let container = try PersistenceStore.makeContainer()
         let repository = TransactionRepository(container: container)
         cachedRepository = repository
-        observeMutations(on: repository)
         return repository
     }
 
@@ -69,7 +60,10 @@ final class DIContainer {
             return cachedTransactionStore
         }
 
-        let store = try TransactionStore(repository: resolveTransactionRepository())
+        let store = try TransactionStore(
+            repository: resolveTransactionRepository(),
+            widgetReloader: widgetReloader
+        )
         cachedTransactionStore = store
         return store
     }
@@ -79,18 +73,6 @@ final class DIContainer {
             transactionStore: resolveTransactionStore(),
             currencyStore: currencyStore
         )
-    }
-
-    private func observeMutations(on repository: any TransactionRepositoryProtocol) {
-        repositoryMutationTask?.cancel()
-        let reloader = widgetReloader
-        repositoryMutationTask = Task {
-            let stream = await repository.changes()
-            for await _ in stream {
-                guard !Task.isCancelled else { break }
-                reloader.reloadExpenseWidget()
-            }
-        }
     }
 }
 

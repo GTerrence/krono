@@ -15,12 +15,17 @@ final class TransactionStore {
 
     let repository: any TransactionRepositoryProtocol
 
+    @ObservationIgnored private let widgetReloader: any WidgetTimelineReloading
     @ObservationIgnored private var hasLoaded = false
     @ObservationIgnored private var loadTask: Task<Void, any Error>?
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
-    init(repository: any TransactionRepositoryProtocol) {
+    init(
+        repository: any TransactionRepositoryProtocol,
+        widgetReloader: any WidgetTimelineReloading = SystemWidgetTimelineReloader()
+    ) {
         self.repository = repository
+        self.widgetReloader = widgetReloader
     }
 
     isolated deinit {
@@ -41,6 +46,7 @@ final class TransactionStore {
             let stream = await repository.changes()
             transactions = try await repository.fetchTransactions()
             hasLoaded = true
+            widgetReloader.reloadExpenseWidget()
             startObservingChanges(from: stream)
         }
         loadTask = task
@@ -65,6 +71,7 @@ final class TransactionStore {
             guard !Task.isCancelled else { return }
             if fetched != transactions {
                 transactions = fetched
+                widgetReloader.reloadExpenseWidget()
             }
         } catch {
             // Keep the latest valid snapshot if a background refresh fetch fails.

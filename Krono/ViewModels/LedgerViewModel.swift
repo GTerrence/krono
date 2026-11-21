@@ -86,11 +86,7 @@ final class LedgerViewModel {
 
     func retry() {
         Task {
-            if hasLoaded {
-                await reloadAll()
-            } else {
-                await fetchAndReload()
-            }
+            await performRetry()
         }
     }
 
@@ -126,6 +122,14 @@ final class LedgerViewModel {
 
     func onCalendarTap() {
         isMonthPickerPresented = true
+    }
+
+    private func performRetry() async {
+        if hasLoaded {
+            await reloadAll()
+        } else {
+            await fetchAndReload()
+        }
     }
 
     private func startObservingTransactions() {
