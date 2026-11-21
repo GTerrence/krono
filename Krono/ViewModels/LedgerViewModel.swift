@@ -30,9 +30,9 @@ final class LedgerViewModel {
 
     let calendar: Calendar
 
-    private let repository: any TransactionRepositoryProtocol
+    private let transactionStore: TransactionStore
     private let currencyStore: CurrencyStore
-    private let now: () -> Date
+    private let now: @Sendable () -> Date
 
     private var observationTask: Task<Void, Never>?
     private var summaryTask: Task<Void, Never>?
@@ -59,13 +59,13 @@ final class LedgerViewModel {
     }
 
     init(
-        repository: any TransactionRepositoryProtocol,
+        transactionStore: TransactionStore,
         currencyStore: CurrencyStore,
         selectedMonth: Date = Date(),
         calendar: Calendar = .current,
-        now: @escaping () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
-        self.repository = repository
+        self.transactionStore = transactionStore
         self.currencyStore = currencyStore
         self.selectedMonth = calendar.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
         self.calendar = calendar
@@ -117,7 +117,7 @@ final class LedgerViewModel {
             transaction: transaction,
             conversions: selectedConversions,
             marketRateText: marketRateText,
-            repository: repository,
+            repository: transactionStore.repository,
             currencyStore: currencyStore,
             calendar: calendar,
             now: now
@@ -130,9 +130,10 @@ final class LedgerViewModel {
 
     private func startObservingTransactions() {
         guard observationTask == nil else { return }
-        observationTask = Task { [weak self, repository] in
-            let stream = await repository.transactions()
-            for await transactions in stream {
+        let store = transactionStore
+        observationTask = Task { [weak self] in
+            let updates = Observations { store.transactions }
+            for await transactions in updates {
                 guard let self, !Task.isCancelled else { break }
                 applyUpdatedTransactions(transactions)
             }
@@ -162,7 +163,8 @@ final class LedgerViewModel {
         }
 
         do {
-            latestTransactions = try await repository.fetchTransactions()
+            try await transactionStore.load()
+            latestTransactions = transactionStore.transactions
             hasLoaded = true
             startObservingTransactions()
             await reloadAll()

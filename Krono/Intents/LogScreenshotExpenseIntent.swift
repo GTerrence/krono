@@ -22,7 +22,7 @@ struct LogScreenshotExpenseIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let repository = try TransactionRepository(container: TransactionStore.makeContainer())
+        let repository = try TransactionRepository(container: PersistenceStore.makeContainer())
         let receipt = try await ReceiptScanner(merchantMemory: RepositoryMerchantCategoryMemory(repository: repository))
             .scan(imageData: screenshot.data)
         guard let money = receipt.money else {

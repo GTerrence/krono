@@ -6,7 +6,7 @@ import Testing
 
 struct TransactionRepositoryTests {
     @Test
-    func streamsOwnSavesDeletesExternalContextSavesAndDateRangeFetches() async throws {
+    func savesEditsDeletesFetchesExternalContextSavesAndStreamsChanges() async throws {
         let container = try ModelContainer(
             for: TransactionEntity.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
@@ -25,16 +25,12 @@ struct TransactionRepositoryTests {
             createdAt: Date(timeIntervalSince1970: 200)
         )
         let repository = TransactionRepository(container: container)
-        var iterator = await repository.transactions().makeAsyncIterator()
-        #expect(await iterator.next() == [])
+        var changes = await repository.changes().makeAsyncIterator()
+        #expect(try await repository.fetchTransactions() == [])
 
         try await repository.save(first)
-        #expect(await iterator.next() == [first])
-
-        // Re-saving an identical transaction is deduplicated and a new subscriber immediately sees latest snapshot.
-        try await repository.save(first)
-        var secondIterator = await repository.transactions().makeAsyncIterator()
-        #expect(await secondIterator.next() == [first])
+        #expect(await changes.next() != nil)
+        #expect(try await repository.fetchTransactions() == [first])
 
         var edited = first
         edited.merchantName = "Kopi Kenangan"
@@ -42,16 +38,15 @@ struct TransactionRepositoryTests {
         edited.category = .others
         edited.isVerified = true
         try await repository.save(edited)
-        let afterEdit = try #require(await iterator.next())
-        #expect(afterEdit == [edited])
-        #expect(afterEdit.first?.createdAt == first.createdAt)
-        #expect(await secondIterator.next() == [edited])
+        #expect(await changes.next() != nil)
+        let fetchedAfterEdit = try await repository.fetchTransactions()
+        #expect(fetchedAfterEdit == [edited])
+        #expect(fetchedAfterEdit.first?.createdAt == first.createdAt)
 
         let other = ModelContext(container)
         other.insert(TransactionEntity(second))
         try other.save()
-        #expect(await iterator.next() == [second, edited])
-
+        #expect(await changes.next() != nil)
         #expect(try await repository.fetchTransactions() == [second, edited])
         #expect(try await repository.fetchTransactions(
             from: Date(timeIntervalSince1970: 150),
@@ -59,8 +54,9 @@ struct TransactionRepositoryTests {
         ) == [second])
 
         try await repository.delete(id: edited.id)
+        #expect(await changes.next() != nil)
         try await repository.delete(id: UUID())
-        #expect(await iterator.next() == [second])
+        #expect(try await repository.fetchTransactions() == [second])
     }
 
     @Test

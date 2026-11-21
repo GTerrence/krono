@@ -18,7 +18,7 @@ final class DIContainer {
         }
 
         let rateStorageURL = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: TransactionStore.appGroupIdentifier)?
+            .containerURL(forSecurityApplicationGroupIdentifier: PersistenceStore.appGroupIdentifier)?
             .appending(path: "exchange-rates.json")
             ?? FileManager.default.temporaryDirectory.appending(path: "exchange-rates.json")
 
@@ -30,6 +30,7 @@ final class DIContainer {
 
     private let customCurrencyStore: CurrencyStore?
     private var cachedRepository: (any TransactionRepositoryProtocol)?
+    private var cachedTransactionStore: TransactionStore?
 
     private init(
         transactionRepository: (any TransactionRepositoryProtocol)? = nil,
@@ -44,15 +45,25 @@ final class DIContainer {
             return cachedRepository
         }
 
-        let container = try TransactionStore.makeContainer()
+        let container = try PersistenceStore.makeContainer()
         let repository = TransactionRepository(container: container)
         cachedRepository = repository
         return repository
     }
 
+    func resolveTransactionStore() throws -> TransactionStore {
+        if let cachedTransactionStore {
+            return cachedTransactionStore
+        }
+
+        let store = try TransactionStore(repository: resolveTransactionRepository())
+        cachedTransactionStore = store
+        return store
+    }
+
     func makeLedgerViewModel() throws -> LedgerViewModel {
         try LedgerViewModel(
-            repository: resolveTransactionRepository(),
+            transactionStore: resolveTransactionStore(),
             currencyStore: currencyStore
         )
     }
@@ -64,9 +75,9 @@ final class DIContainer {
             transactions: [CoreDomain.Transaction] = LedgerMockData.sections.flatMap(\.items),
             selectedMonth: Date = Date()
         ) -> LedgerViewModel {
-            let (repository, currencyStore) = makePreviewDependencies(transactions: transactions)
+            let (transactionStore, currencyStore) = makePreviewDependencies(transactions: transactions)
             return LedgerViewModel(
-                repository: repository,
+                transactionStore: transactionStore,
                 currencyStore: currencyStore,
                 selectedMonth: selectedMonth
             )
@@ -77,51 +88,46 @@ final class DIContainer {
             conversions: [Money] = LedgerMockData.sections[0].conversions[LedgerMockData.sections[0].items[0].id] ?? [],
             marketRateText: String? = LedgerMockData.marketRateText
         ) -> EditTransactionViewModel {
-            let (repository, currencyStore) = makePreviewDependencies(transactions: [transaction])
+            let (transactionStore, currencyStore) = makePreviewDependencies(transactions: [transaction])
             return EditTransactionViewModel(
                 transaction: transaction,
                 conversions: conversions,
                 marketRateText: marketRateText,
-                repository: repository,
+                repository: transactionStore.repository,
                 currencyStore: currencyStore
             )
         }
 
         private static func makePreviewDependencies(
             transactions: [CoreDomain.Transaction]
-        ) -> (any TransactionRepositoryProtocol, CurrencyStore) {
+        ) -> (TransactionStore, CurrencyStore) {
             let repository = PreviewTransactionRepository(transactions: transactions)
+            let transactionStore = TransactionStore(repository: repository)
             let currencyStore = CurrencyStore(
                 source: PreviewRateSource(),
                 storage: PreviewRateStorage()
             )
-            return (repository, currencyStore)
+            return (transactionStore, currencyStore)
         }
     }
 
     private actor PreviewTransactionRepository: TransactionRepositoryProtocol {
         private var storedTransactions: [CoreDomain.Transaction]
-        private var continuations: [UUID: AsyncStream<[CoreDomain.Transaction]>.Continuation] = [:]
+        private var changeContinuation: AsyncStream<Void>.Continuation?
 
         init(transactions: [CoreDomain.Transaction]) {
             storedTransactions = transactions.sorted { $0.createdAt > $1.createdAt }
         }
 
         isolated deinit {
-            for continuation in continuations.values {
-                continuation.finish()
-            }
+            changeContinuation?.finish()
         }
 
-        func transactions() -> AsyncStream<[CoreDomain.Transaction]> {
-            let id = UUID()
-            let (stream, continuation) = AsyncStream<[CoreDomain.Transaction]>.makeStream()
-            continuation.yield(storedTransactions)
-            continuations[id] = continuation
-            continuation.onTermination = { [weak self] _ in
-                Task { await self?.removeContinuation(id: id) }
+        func changes() -> AsyncStream<Void> {
+            changeContinuation?.finish()
+            return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+                changeContinuation = continuation
             }
-            return stream
         }
 
         func fetchTransactions(from startDate: Date?, to endDate: Date?) -> [CoreDomain.Transaction] {
@@ -139,26 +145,16 @@ final class DIContainer {
                 storedTransactions.append(transaction)
             }
             storedTransactions.sort { $0.createdAt > $1.createdAt }
-            broadcast()
+            changeContinuation?.yield(())
         }
 
         func delete(id: UUID) {
             storedTransactions.removeAll { $0.id == id }
-            broadcast()
+            changeContinuation?.yield(())
         }
 
         func mostRecentCategory(where matches: @Sendable (String) -> Bool) -> ExpenseCategory? {
             storedTransactions.first(where: { matches($0.merchantName) })?.category
-        }
-
-        private func broadcast() {
-            for continuation in continuations.values {
-                continuation.yield(storedTransactions)
-            }
-        }
-
-        private func removeContinuation(id: UUID) {
-            continuations[id] = nil
         }
     }
 
