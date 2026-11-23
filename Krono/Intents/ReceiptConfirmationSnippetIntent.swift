@@ -121,6 +121,9 @@ private struct ReceiptConfirmationView: View {
 
             if !isSaved {
                 HStack(spacing: 12) {
+                    // NOTE: Workaround — a `Button(intent:)` inside a SnippetIntent keeps the
+                    // Shortcuts modal open after execution even with `.foreground`. Using a URL
+                    // `Link` hands off via SpringBoard so the app opens cleanly to edit.
                     if let editURL {
                         Link(destination: editURL) {
                             Label("Edit", systemImage: "pencil")

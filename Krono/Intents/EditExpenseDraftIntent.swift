@@ -3,6 +3,10 @@ import CoreDomain
 import CorePersistence
 import Foundation
 
+/// NOTE: Workaround for SnippetIntent reloads. After `SaveExpenseDraftIntent` finishes,
+/// iOS re-runs `ReceiptConfirmationSnippetIntent.perform()` with its original `@Parameter`
+/// values. Tracking saved `draftID`s in memory lets the refreshed snippet switch to a "Saved"
+/// state and prevents duplicate saves; assumes all intents run in the main app process.
 @MainActor
 enum ExpenseDraftStatusStore {
     private static var savedDraftIDs: Set<String> = []
