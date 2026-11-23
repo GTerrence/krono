@@ -31,7 +31,7 @@ struct LogScreenshotExpenseIntent: AppIntent {
         return "\(money.currency.symbol) \(amount)"
     }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
         let repository = try await DIContainer.shared.resolveTransactionRepository()
         let receipt = try await ReceiptScanner(merchantMemory: RepositoryMerchantCategoryMemory(repository: repository))
             .scan(imageData: screenshot.data)
@@ -48,20 +48,20 @@ struct LogScreenshotExpenseIntent: AppIntent {
             try await $merchant.requestValue("What's the merchant?")
         }
         let category = receipt.category ?? .others
-        try await requestConfirmation(
-            actionName: .add,
-            dialog: "Save this expense?",
+        let formattedAmount = Self.formatted(money)
+        return .result(
+            dialog: "Review \(formattedAmount) at \(merchantName).",
             snippetIntent: ReceiptConfirmationSnippetIntent(
+                draftID: UUID().uuidString,
                 merchant: merchantName,
-                amount: Self.formatted(money),
+                amount: formattedAmount,
                 categoryName: category.displayName,
                 symbolName: category.symbolName,
-                needsVerification: receipt.isLowConfidence
+                needsVerification: receipt.isLowConfidence,
+                amountString: money.amount.description,
+                currencyCode: money.currency.rawValue,
+                categoryRawValue: category.rawValue
             )
         )
-        let transaction = Transaction(merchantName: merchantName, money: money, category: category, isVerified: true)
-        try await repository.save(transaction)
-        await DIContainer.shared.widgetReloader.reloadExpenseWidget()
-        return .result(dialog: "Saved \(Self.formatted(money)) at \(merchantName).")
     }
 }

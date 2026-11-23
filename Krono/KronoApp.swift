@@ -12,6 +12,10 @@ struct KronoApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(DeepLinkHandler.shared)
+                .onOpenURL { url in
+                    DeepLinkHandler.shared.handle(url)
+                }
         }
     }
 }

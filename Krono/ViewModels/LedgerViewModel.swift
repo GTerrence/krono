@@ -32,12 +32,14 @@ final class LedgerViewModel {
 
     private let transactionStore: TransactionStore
     private let currencyStore: CurrencyStore
+    private let widgetReloader: (any WidgetTimelineReloading)?
     private let now: @Sendable () -> Date
 
     private var observationTask: Task<Void, Never>?
     private var summaryTask: Task<Void, Never>?
     private var sectionsTask: Task<Void, Never>?
     private var latestTransactions: [CoreDomain.Transaction] = []
+    private var isSelectedTransactionNewDraft = false
     private var hasStartedInitialLoad = false
     private var hasLoaded = false
 
@@ -61,12 +63,14 @@ final class LedgerViewModel {
     init(
         transactionStore: TransactionStore,
         currencyStore: CurrencyStore,
+        widgetReloader: (any WidgetTimelineReloading)? = nil,
         selectedMonth: Date = Date(),
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.transactionStore = transactionStore
         self.currencyStore = currencyStore
+        self.widgetReloader = widgetReloader
         self.selectedMonth = calendar.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
         self.calendar = calendar
         self.now = now
@@ -104,8 +108,19 @@ final class LedgerViewModel {
     }
 
     func selectTransaction(_ transaction: CoreDomain.Transaction, in section: LedgerDaySection) {
+        isSelectedTransactionNewDraft = false
         selectedConversions = section.conversions[transaction.id] ?? []
         selectedTransaction = transaction
+    }
+
+    func handle(_ route: AppRoute) {
+        switch route {
+        case let .editExpenseDraft(draft):
+            isMonthPickerPresented = false
+            selectedConversions = []
+            isSelectedTransactionNewDraft = true
+            selectedTransaction = draft
+        }
     }
 
     func makeEditTransactionViewModel(for transaction: CoreDomain.Transaction) -> EditTransactionViewModel {
@@ -115,6 +130,8 @@ final class LedgerViewModel {
             marketRateText: marketRateText,
             repository: transactionStore.repository,
             currencyStore: currencyStore,
+            widgetReloader: widgetReloader,
+            isNewDraft: isSelectedTransactionNewDraft,
             calendar: calendar,
             now: now
         )
