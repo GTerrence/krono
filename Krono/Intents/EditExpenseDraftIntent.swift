@@ -1,0 +1,85 @@
+import AppIntents
+import CoreDomain
+import CorePersistence
+import Foundation
+
+@MainActor
+enum ExpenseDraftStatusStore {
+    private static var savedDraftIDs: Set<String> = []
+
+    static func isSaved(_ draftID: String) -> Bool {
+        !draftID.isEmpty && savedDraftIDs.contains(draftID)
+    }
+
+    static func markSaved(_ draftID: String) {
+        guard !draftID.isEmpty else { return }
+        savedDraftIDs.insert(draftID)
+    }
+}
+
+enum ExpenseDraftFactory {
+    nonisolated static func makeTransaction(
+        merchant: String,
+        amountString: String,
+        currencyCode: String,
+        categoryRawValue: String,
+        isVerified: Bool
+    ) throws -> CoreDomain.Transaction {
+        let currency = CurrencyCode(rawValue: currencyCode) ?? .idr
+        let category = ExpenseCategory(rawValue: categoryRawValue) ?? .others
+        let parsedAmount = Decimal(string: amountString, locale: Locale(identifier: "en_US_POSIX")) ?? .zero
+        let money = try Money(amount: max(parsedAmount, .zero), currency: currency)
+        return CoreDomain.Transaction(
+            merchantName: merchant,
+            money: money,
+            category: category,
+            isVerified: isVerified
+        )
+    }
+}
+
+struct SaveExpenseDraftIntent: AppIntent {
+    static let title: LocalizedStringResource = "Save Expense"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Draft ID", default: "") var draftID: String
+    @Parameter(title: "Merchant", default: "") var merchant: String
+    @Parameter(title: "Amount Value", default: "0") var amountString: String
+    @Parameter(title: "Currency Code", default: "IDR") var currencyCode: String
+    @Parameter(title: "Category Value", default: "others") var categoryRawValue: String
+
+    init() { }
+
+    init(
+        draftID: String,
+        merchant: String,
+        amountString: String,
+        currencyCode: String,
+        categoryRawValue: String
+    ) {
+        self.draftID = draftID
+        self.merchant = merchant
+        self.amountString = amountString
+        self.currencyCode = currencyCode
+        self.categoryRawValue = categoryRawValue
+    }
+
+    func perform() async throws -> some IntentResult {
+        if await ExpenseDraftStatusStore.isSaved(draftID) {
+            return .result()
+        }
+
+        let transaction = try ExpenseDraftFactory.makeTransaction(
+            merchant: merchant,
+            amountString: amountString,
+            currencyCode: currencyCode,
+            categoryRawValue: categoryRawValue,
+            isVerified: true
+        )
+        let repository = try await DIContainer.shared.resolveTransactionRepository()
+        try await repository.save(transaction)
+        await DIContainer.shared.widgetReloader.reloadExpenseWidget()
+        await ExpenseDraftStatusStore.markSaved(draftID)
+        return .result()
+    }
+}

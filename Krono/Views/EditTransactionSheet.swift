@@ -51,7 +51,9 @@ struct EditTransactionSheet: View {
                         currencyCard
                     }
 
-                    deleteButton
+                    if !viewModel.isNewDraft {
+                        deleteButton
+                    }
                 }
                 .padding(.horizontal, KronoTheme.Spacing.margin)
                 .padding(.bottom, KronoTheme.Spacing.xl)
@@ -59,6 +61,9 @@ struct EditTransactionSheet: View {
         }
         .background(Color.canvasBackground)
         .tint(Color.brandPrimary)
+        .task {
+            await viewModel.loadConversionsIfNeeded()
+        }
         .confirmationDialog(
             "Delete Expense?",
             isPresented: $viewModel.isDeleteConfirmationPresented,
@@ -76,7 +81,10 @@ struct EditTransactionSheet: View {
         } message: {
             Text("This expense will be permanently removed from your ledger.")
         }
-        .alert("Unable to Update Expense", isPresented: $viewModel.isErrorPresented) {
+        .alert(
+            viewModel.isNewDraft ? "Unable to Save Expense" : "Unable to Update Expense",
+            isPresented: $viewModel.isErrorPresented
+        ) {
             Button("OK", role: .cancel) {
                 viewModel.clearError()
             }
@@ -87,7 +95,7 @@ struct EditTransactionSheet: View {
 
     private var header: some View {
         ZStack {
-            Text("Edit Transaction")
+            Text(viewModel.isNewDraft ? "New Expense" : "Edit Transaction")
                 .kronoTextStyle(.headline)
                 .foregroundStyle(Color.labelPrimary)
 

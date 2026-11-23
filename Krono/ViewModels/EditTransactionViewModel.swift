@@ -17,6 +17,7 @@ final class EditTransactionViewModel {
     private(set) var conversions: [Money]
     private(set) var errorMessage: String?
     private(set) var isSaving = false
+    private(set) var marketRateText: String?
 
     var merchantName: String
     var amountText: String {
@@ -31,11 +32,12 @@ final class EditTransactionViewModel {
     var autoConverts: Bool
     var isDeleteConfirmationPresented = false
 
-    let marketRateText: String?
+    let isNewDraft: Bool
 
     private let transaction: CoreDomain.Transaction
     private let repository: any TransactionRepositoryProtocol
     private let currencyStore: CurrencyStore?
+    private let widgetReloader: (any WidgetTimelineReloading)?
     private let calendar: Calendar
     private let now: () -> Date
 
@@ -126,6 +128,8 @@ final class EditTransactionViewModel {
         marketRateText: String? = nil,
         repository: any TransactionRepositoryProtocol,
         currencyStore: CurrencyStore? = nil,
+        widgetReloader: (any WidgetTimelineReloading)? = nil,
+        isNewDraft: Bool = false,
         calendar: Calendar = .current,
         now: @escaping () -> Date = { Date() }
     ) {
@@ -134,6 +138,8 @@ final class EditTransactionViewModel {
         self.marketRateText = marketRateText
         self.repository = repository
         self.currencyStore = currencyStore
+        self.widgetReloader = widgetReloader
+        self.isNewDraft = isNewDraft
         self.calendar = calendar
         self.now = now
 
@@ -190,6 +196,7 @@ final class EditTransactionViewModel {
             updated.category = category
             updated.isVerified = true
             try await repository.save(updated)
+            widgetReloader?.reloadExpenseWidget()
             errorMessage = nil
             return true
         } catch {
@@ -205,6 +212,7 @@ final class EditTransactionViewModel {
 
         do {
             try await repository.delete(id: transaction.id)
+            widgetReloader?.reloadExpenseWidget()
             errorMessage = nil
             return true
         } catch {
@@ -215,6 +223,19 @@ final class EditTransactionViewModel {
 
     func clearError() {
         errorMessage = nil
+    }
+
+    func loadConversionsIfNeeded() async {
+        guard let currencyStore else { return }
+        if conversions.isEmpty, let money = currentBaseMoney {
+            conversions = await LedgerSnapshotBuilder.buildConversions(for: money, currencyStore: currencyStore)
+        }
+        if marketRateText == nil {
+            marketRateText = await LedgerSnapshotBuilder.buildMarketRateText(
+                for: baseCurrency,
+                currencyStore: currencyStore
+            )
+        }
     }
 
     private func refreshConversionsIfNeeded() {

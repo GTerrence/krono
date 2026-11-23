@@ -7,6 +7,7 @@ import CoreDomain
 import SwiftUI
 
 struct LedgerView: View {
+    @Environment(DeepLinkHandler.self) private var deepLinkHandler: DeepLinkHandler?
     @State private var viewModel: LedgerViewModel
 
     init(viewModel: LedgerViewModel) {
@@ -70,6 +71,10 @@ struct LedgerView: View {
         }
         .task {
             await viewModel.load()
+        }
+        .onChange(of: deepLinkHandler?.pendingRoute, initial: true) { _, newRoute in
+            guard newRoute != nil, let route = deepLinkHandler?.consumeRoute() else { return }
+            viewModel.handle(route)
         }
         .sheet(isPresented: $viewModel.isMonthPickerPresented) {
             MonthPickerSheet(

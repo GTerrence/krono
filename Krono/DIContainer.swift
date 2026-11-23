@@ -71,7 +71,8 @@ final class DIContainer {
     func makeLedgerViewModel() throws -> LedgerViewModel {
         try LedgerViewModel(
             transactionStore: resolveTransactionStore(),
-            currencyStore: currencyStore
+            currencyStore: currencyStore,
+            widgetReloader: widgetReloader
         )
     }
 }
