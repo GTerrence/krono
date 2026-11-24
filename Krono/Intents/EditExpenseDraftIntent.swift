@@ -22,11 +22,30 @@ enum ExpenseDraftStatusStore {
 }
 
 enum ExpenseDraftFactory {
+    nonisolated static func editURL(
+        merchant: String,
+        amountString: String,
+        currencyCode: String,
+        categoryRawValue: String
+    ) -> URL? {
+        var components = URLComponents()
+        components.scheme = "krono"
+        components.host = "edit-draft"
+        components.queryItems = [
+            URLQueryItem(name: "merchant", value: merchant),
+            URLQueryItem(name: "amount", value: amountString),
+            URLQueryItem(name: "currency", value: currencyCode),
+            URLQueryItem(name: "category", value: categoryRawValue),
+        ]
+        return components.url
+    }
+
     nonisolated static func makeTransaction(
         merchant: String,
         amountString: String,
         currencyCode: String,
         categoryRawValue: String,
+        createdAt: Date = Date(),
         isVerified: Bool
     ) throws -> CoreDomain.Transaction {
         let currency = CurrencyCode(rawValue: currencyCode) ?? .idr
@@ -37,6 +56,7 @@ enum ExpenseDraftFactory {
             merchantName: merchant,
             money: money,
             category: category,
+            createdAt: createdAt,
             isVerified: isVerified
         )
     }
@@ -51,6 +71,7 @@ struct SaveExpenseDraftIntent: AppIntent {
     @Parameter(title: "Amount Value", default: "0") var amountString: String
     @Parameter(title: "Currency Code", default: "IDR") var currencyCode: String
     @Parameter(title: "Category Value", default: "others") var categoryRawValue: String
+    @Parameter(title: "Captured At") var capturedAt: Date?
 
     init() { }
 
@@ -59,13 +80,15 @@ struct SaveExpenseDraftIntent: AppIntent {
         merchant: String,
         amountString: String,
         currencyCode: String,
-        categoryRawValue: String
+        categoryRawValue: String,
+        capturedAt: Date? = nil
     ) {
         self.draftID = draftID
         self.merchant = merchant
         self.amountString = amountString
         self.currencyCode = currencyCode
         self.categoryRawValue = categoryRawValue
+        self.capturedAt = capturedAt
     }
 
     func perform() async throws -> some IntentResult {
@@ -78,6 +101,7 @@ struct SaveExpenseDraftIntent: AppIntent {
             amountString: amountString,
             currencyCode: currencyCode,
             categoryRawValue: categoryRawValue,
+            createdAt: capturedAt ?? Date(),
             isVerified: true
         )
         let repository = try await DIContainer.shared.resolveTransactionRepository()

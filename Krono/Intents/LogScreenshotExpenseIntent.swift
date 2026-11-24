@@ -3,6 +3,7 @@ import CoreDomain
 import CorePersistence
 import CoreReceiptParser
 import Foundation
+import UIKit
 import UniformTypeIdentifiers
 
 struct LogScreenshotExpenseIntent: AppIntent {
@@ -31,6 +32,15 @@ struct LogScreenshotExpenseIntent: AppIntent {
         return "\(money.currency.symbol) \(amount)"
     }
 
+    private static func makeThumbnail(from data: Data) -> IntentFile? {
+        guard let cgImage = try? ImageDownsampler(maxPixelSize: 160).downsample(data),
+              let jpegData = UIImage(cgImage: cgImage).jpegData(compressionQuality: 0.7)
+        else {
+            return nil
+        }
+        return IntentFile(data: jpegData, filename: "receipt-thumbnail.jpg", type: .jpeg)
+    }
+
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
         let repository = try await DIContainer.shared.resolveTransactionRepository()
         let receipt = try await ReceiptScanner(merchantMemory: RepositoryMerchantCategoryMemory(repository: repository))
@@ -49,8 +59,10 @@ struct LogScreenshotExpenseIntent: AppIntent {
         }
         let category = receipt.category ?? .others
         let formattedAmount = Self.formatted(money)
+        let capturedAt = Date()
+        let thumbnail = Self.makeThumbnail(from: screenshot.data)
         return .result(
-            dialog: "Review \(formattedAmount) at \(merchantName).",
+            dialog: "Tap Save Expense to log \(formattedAmount).",
             snippetIntent: ReceiptConfirmationSnippetIntent(
                 draftID: UUID().uuidString,
                 merchant: merchantName,
@@ -60,7 +72,9 @@ struct LogScreenshotExpenseIntent: AppIntent {
                 needsVerification: receipt.isLowConfidence,
                 amountString: money.amount.description,
                 currencyCode: money.currency.rawValue,
-                categoryRawValue: category.rawValue
+                categoryRawValue: category.rawValue,
+                capturedAt: capturedAt,
+                thumbnail: thumbnail
             )
         )
     }
