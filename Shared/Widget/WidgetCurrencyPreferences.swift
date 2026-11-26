@@ -8,15 +8,13 @@ import CorePersistence
 import Foundation
 
 struct WidgetCurrencyPreferences: Sendable {
-    static let supportedCurrencies: [CurrencyCode] = [.eur, .jpy, .sgd, .sek]
-
     private let suiteName: String
     private let storageKey: String
 
     var selectedCurrency: CurrencyCode {
         guard let rawValue = userDefaults.string(forKey: storageKey),
               let currency = CurrencyCode(rawValue: rawValue),
-              Self.supportedCurrencies.contains(currency)
+              CurrencyCode.foreignCurrencies.contains(currency)
         else {
             return .eur
         }
@@ -37,10 +35,11 @@ struct WidgetCurrencyPreferences: Sendable {
 
     @discardableResult
     func cycleNext() -> CurrencyCode {
+        let currencies = CurrencyCode.foreignCurrencies
         let current = selectedCurrency
-        let currentIndex = Self.supportedCurrencies.firstIndex(of: current) ?? 0
-        let nextIndex = (currentIndex + 1) % Self.supportedCurrencies.count
-        let nextCurrency = Self.supportedCurrencies[nextIndex]
+        let currentIndex = currencies.firstIndex(of: current) ?? 0
+        let nextIndex = (currentIndex + 1) % currencies.count
+        let nextCurrency = currencies[nextIndex]
         userDefaults.set(nextCurrency.rawValue, forKey: storageKey)
         return nextCurrency
     }

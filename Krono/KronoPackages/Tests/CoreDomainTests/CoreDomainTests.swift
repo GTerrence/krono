@@ -17,6 +17,14 @@ struct CurrencyCodeTests {
     func minorUnitDigitsAndSymbol(currency: CurrencyCode, digits: Int, symbol: String) {
         #expect(currency.minorUnitDigits == digits)
         #expect(currency.symbol == symbol)
+        #expect(currency.previewCurrency == (currency == .idr ? .eur : currency))
+    }
+
+    @Test
+    func definesBaseForeignAndDisplayOrderCurrencies() {
+        #expect(CurrencyCode.base == .idr)
+        #expect(CurrencyCode.foreignCurrencies == [.eur, .jpy, .sgd, .sek])
+        #expect(CurrencyCode.displayOrder == [.idr, .eur, .jpy, .sgd, .sek])
     }
 }
 
@@ -54,6 +62,17 @@ struct MoneyTests {
         #expect(throws: MoneyError.negativeAmount) {
             try JSONDecoder().decode(Money.self, from: negative)
         }
+    }
+
+    @Test
+    func formatsDisplayAmountAndOutflow() throws {
+        let idr = try Money(amount: Decimal(58000), currency: .idr)
+        #expect(idr.formattedAmount == "58.000")
+        #expect(idr.formattedDisplay == Decimal(58000).formatted(CurrencyCode.idr.currencyFormatStyle))
+        #expect(idr.formattedOutflow == Decimal(-58000).formatted(CurrencyCode.idr.currencyFormatStyle))
+
+        let zero = try Money(amount: .zero, currency: .idr)
+        #expect(zero.formattedOutflow == zero.formattedDisplay)
     }
 }
 

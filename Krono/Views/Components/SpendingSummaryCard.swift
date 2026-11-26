@@ -31,11 +31,7 @@ struct SpendingSummaryCard: View {
                         .kronoTextStyle(.subheadline)
                         .foregroundStyle(Color.labelSecondary)
 
-                    CurrencyText(
-                        amount: summary.todaySpend.amount,
-                        currencyCode: summary.todaySpend.currency.rawValue,
-                        isHero: true
-                    )
+                    CurrencyText(money: summary.todaySpend, isHero: true)
                 }
 
                 CurrencySelector(

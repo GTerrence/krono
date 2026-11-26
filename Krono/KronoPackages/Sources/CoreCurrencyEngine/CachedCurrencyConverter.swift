@@ -10,16 +10,11 @@ public struct CachedCurrencyConverter: CurrencyConverting {
     }
 
     public func convert(_ money: Money, to target: CurrencyCode) throws -> CurrencyConversion {
-        guard money.currency == .idr else {
+        guard money.currency == .base else {
             throw CurrencyStoreError.unsupportedSourceCurrency(money.currency)
         }
 
         let rates = storage.load()?.rates ?? seed
-        guard let rate = rates.rate(for: target) ?? seed.rate(for: target) else {
-            throw CurrencyStoreError.missingRate(target)
-        }
-
-        let converted = try Money(amount: money.amount * rate, currency: target)
-        return CurrencyConversion(money: converted, publishedOn: rates.publishedOn)
+        return try rates.convert(money, to: target, fallback: seed)
     }
 }

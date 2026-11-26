@@ -70,17 +70,11 @@ public actor CurrencyStore: CurrencyConverting {
     }
 
     public func convert(_ money: Money, to target: CurrencyCode) async throws -> Conversion {
-        guard money.currency == .idr else {
+        guard money.currency == .base else {
             throw CurrencyStoreError.unsupportedSourceCurrency(money.currency)
         }
 
-        let rates = try await currentRates()
-        guard let rate = rates.rate(for: target) else {
-            throw CurrencyStoreError.missingRate(target)
-        }
-
-        let converted = try Money(amount: money.amount * rate, currency: target)
-        return Conversion(money: converted, publishedOn: rates.publishedOn)
+        return try await currentRates().convert(money, to: target)
     }
 
     private func currentRates() async throws -> ExchangeRates {

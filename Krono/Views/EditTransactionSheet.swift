@@ -36,9 +36,7 @@ struct EditTransactionSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: KronoTheme.Spacing.sm) {
-            header
-
+        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: KronoTheme.Spacing.xl) {
                     amountCard
@@ -56,10 +54,32 @@ struct EditTransactionSheet: View {
                     }
                 }
                 .padding(.horizontal, KronoTheme.Spacing.margin)
+                .padding(.top, KronoTheme.Spacing.sm)
                 .padding(.bottom, KronoTheme.Spacing.xl)
             }
+            .background(Color.canvasBackground)
+            .navigationTitle(viewModel.isNewDraft ? "New Expense" : "Edit Transaction")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                    .disabled(viewModel.isSaving)
+                }
+
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        Task {
+                            if await viewModel.save() {
+                                dismiss()
+                            }
+                        }
+                    }
+                    .disabled(!viewModel.canSave || viewModel.isSaving)
+                }
+            }
         }
-        .background(Color.canvasBackground)
         .tint(Color.brandPrimary)
         .task {
             await viewModel.loadConversionsIfNeeded()
@@ -91,38 +111,6 @@ struct EditTransactionSheet: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
-    }
-
-    private var header: some View {
-        ZStack {
-            Text(viewModel.isNewDraft ? "New Expense" : "Edit Transaction")
-                .kronoTextStyle(.headline)
-                .foregroundStyle(Color.labelPrimary)
-
-            HStack {
-                Button("Cancel") {
-                    dismiss()
-                }
-                .kronoTextStyle(.body)
-                .foregroundStyle(Color.brandPrimary)
-                .disabled(viewModel.isSaving)
-
-                Spacer()
-
-                Button("Done") {
-                    Task {
-                        if await viewModel.save() {
-                            dismiss()
-                        }
-                    }
-                }
-                .kronoTextStyle(.headline)
-                .foregroundStyle(viewModel.canSave && !viewModel.isSaving ? Color.brandPrimary : Color.labelTertiary)
-                .disabled(!viewModel.canSave || viewModel.isSaving)
-            }
-        }
-        .padding(.horizontal, KronoTheme.Spacing.margin)
-        .padding(.vertical, KronoTheme.Spacing.md)
     }
 
     private var amountCard: some View {

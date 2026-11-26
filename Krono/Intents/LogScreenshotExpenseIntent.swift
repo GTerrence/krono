@@ -23,15 +23,6 @@ struct LogScreenshotExpenseIntent: AppIntent {
     ) var screenshot: IntentFile
     @Parameter(title: "Merchant", requestValueDialog: "What's the merchant?") var merchant: String?
 
-    private static func formatted(_ money: Money) -> String {
-        let amount = money.amount.formatted(
-            .number
-                .precision(.fractionLength(money.currency.minorUnitDigits))
-                .locale(Locale(identifier: "id_ID"))
-        )
-        return "\(money.currency.symbol) \(amount)"
-    }
-
     private static func makeThumbnail(from data: Data) -> IntentFile? {
         guard let cgImage = try? ImageDownsampler(maxPixelSize: 160).downsample(data),
               let jpegData = UIImage(cgImage: cgImage).jpegData(compressionQuality: 0.7)
@@ -58,7 +49,7 @@ struct LogScreenshotExpenseIntent: AppIntent {
             try await $merchant.requestValue("What's the merchant?")
         }
         let category = receipt.category ?? .others
-        let formattedAmount = Self.formatted(money)
+        let formattedAmount = money.formattedDisplay
         let targetCurrency = await DIContainer.shared.currencyPreferences.selectedCurrency
         let cachedConverter = await DIContainer.shared.cachedCurrencyConverter
         let convertedAmount = try? await cachedConverter.convert(money, to: targetCurrency).money.formattedDisplay

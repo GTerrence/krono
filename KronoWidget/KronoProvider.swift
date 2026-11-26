@@ -5,9 +5,7 @@
 //  Created by Terrence Pramono on 11/17/26.
 //
 
-import CoreCurrencyEngine
 import CoreDomain
-import CorePersistence
 import Foundation
 import WidgetKit
 
@@ -18,16 +16,16 @@ struct KronoWidgetEntry: TimelineEntry {
 
 struct KronoProvider: TimelineProvider {
     private let currencyPreferences: WidgetCurrencyPreferences
-    private let rateStorage: any RateStorage
+    private let currencyConverter: any CurrencyConverting
     private let makeRepository: @Sendable () throws -> any TransactionRepositoryProtocol
 
     init(
         currencyPreferences: WidgetCurrencyPreferences,
-        rateStorage: any RateStorage,
+        currencyConverter: any CurrencyConverting,
         makeRepository: @escaping @Sendable () throws -> any TransactionRepositoryProtocol
     ) {
         self.currencyPreferences = currencyPreferences
-        self.rateStorage = rateStorage
+        self.currencyConverter = currencyConverter
         self.makeRepository = makeRepository
     }
 
@@ -56,13 +54,11 @@ struct KronoProvider: TimelineProvider {
     }
 
     func makeCurrentEntry(now: Date = Date(), calendar: Calendar = .current) async -> KronoWidgetEntry {
-        let targetCurrency = currencyPreferences.selectedCurrency
-        let rates = rateStorage.load()?.rates ?? .bundledSeed
-        let transactions = await (try? fetchTodayTransactions(now: now, calendar: calendar)) ?? []
-        let summary = WidgetSnapshotBuilder.buildSummary(
+        let (targetCurrency, transactions) = await loadInputs(now: now, calendar: calendar)
+        let summary = await WidgetSnapshotBuilder.buildSummary(
             from: transactions,
             targetCurrency: targetCurrency,
-            rates: rates,
+            currencyConverter: currencyConverter,
             now: now,
             calendar: calendar
         )
@@ -70,24 +66,25 @@ struct KronoProvider: TimelineProvider {
     }
 
     func makeTimeline(now: Date = Date(), calendar: Calendar = .current) async -> Timeline<KronoWidgetEntry> {
-        let targetCurrency = currencyPreferences.selectedCurrency
-        let rates = rateStorage.load()?.rates ?? .bundledSeed
-        let transactions = await (try? fetchTodayTransactions(now: now, calendar: calendar)) ?? []
-        return WidgetSnapshotBuilder.buildTimeline(
+        let (targetCurrency, transactions) = await loadInputs(now: now, calendar: calendar)
+        return await WidgetSnapshotBuilder.buildTimeline(
             from: transactions,
             targetCurrency: targetCurrency,
-            rates: rates,
+            currencyConverter: currencyConverter,
             now: now,
             calendar: calendar
         )
     }
 
+    private func loadInputs(now: Date, calendar: Calendar) async -> (CurrencyCode, [CoreDomain.Transaction]) {
+        let targetCurrency = currencyPreferences.selectedCurrency
+        let transactions = await (try? fetchTodayTransactions(now: now, calendar: calendar)) ?? []
+        return (targetCurrency, transactions)
+    }
+
     private func fetchTodayTransactions(now: Date, calendar: Calendar) async throws -> [CoreDomain.Transaction] {
         let repository = try makeRepository()
-        let todayStart = calendar.startOfDay(for: now)
-        let nextDayStart = calendar.date(byAdding: .day, value: 1, to: todayStart)
-            ?? now.addingTimeInterval(24 * 60 * 60)
-
-        return try await repository.fetchTransactions(from: todayStart, to: nextDayStart)
+        let day = calendar.dayInterval(for: now)
+        return try await repository.fetchTransactions(from: day.start, to: day.end)
     }
 }

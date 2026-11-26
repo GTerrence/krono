@@ -10,8 +10,6 @@ import Observation
 @Observable
 @MainActor
 final class EditTransactionViewModel {
-    private static let posixLocale = Locale(identifier: "en_US_POSIX")
-
     private(set) var conversions: [Money]
     private(set) var errorMessage: String?
     private(set) var isSaving = false
@@ -73,7 +71,7 @@ final class EditTransactionViewModel {
     }
 
     var previewCurrencyOptions: [CurrencyOption] {
-        LedgerSnapshotBuilder.conversionCurrencies.map { currency in
+        CurrencyCode.foreignCurrencies.map { currency in
             CurrencyOption(code: currency, title: currency.rawValue)
         }
     }
@@ -133,7 +131,7 @@ final class EditTransactionViewModel {
         merchantName = transaction.merchantName
         amountText = Self.formatEditableAmount(transaction.money.amount, currency: transaction.money.currency)
         category = transaction.category
-        self.previewCurrency = LedgerSnapshotBuilder.conversionCurrencies.contains(previewCurrency)
+        self.previewCurrency = CurrencyCode.foreignCurrencies.contains(previewCurrency)
             ? previewCurrency
             : .eur
     }
@@ -146,7 +144,7 @@ final class EditTransactionViewModel {
     private static func formatEditableAmount(_ amount: Decimal, currency: CurrencyCode) -> String {
         amount.formatted(
             .number
-                .locale(posixLocale)
+                .locale(.posix)
                 .grouping(.never)
                 .precision(.fractionLength(currency.minorUnitDigits))
         )
@@ -173,7 +171,7 @@ final class EditTransactionViewModel {
         }
 
         guard !normalized.isEmpty, normalized != "." else { return nil }
-        return Decimal(string: normalized, locale: posixLocale)
+        return Decimal(string: normalized, locale: .posix)
     }
 
     func save() async -> Bool {
@@ -220,7 +218,7 @@ final class EditTransactionViewModel {
 
     func loadConversionsIfNeeded() async {
         guard let currencyStore else { return }
-        if conversions.count < LedgerSnapshotBuilder.conversionCurrencies.count, let money = currentBaseMoney {
+        if conversions.count < CurrencyCode.foreignCurrencies.count, let money = currentBaseMoney {
             conversions = await LedgerSnapshotBuilder.buildConversions(for: money, currencyStore: currencyStore)
         }
         marketRateText = await LedgerSnapshotBuilder.buildMarketRateText(

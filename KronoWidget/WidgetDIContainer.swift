@@ -12,27 +12,21 @@ final class WidgetDIContainer: Sendable {
     static let shared = WidgetDIContainer()
 
     let currencyPreferences: WidgetCurrencyPreferences
-    let rateStorage: any RateStorage
+    let currencyConverter: any CurrencyConverting
 
     private let makeRepository: @Sendable () throws -> any TransactionRepositoryProtocol
 
     init(
         currencyPreferences: WidgetCurrencyPreferences = WidgetCurrencyPreferences(),
-        rateStorage: (any RateStorage)? = nil,
+        currencyConverter: (any CurrencyConverting)? = nil,
         makeRepository: @escaping @Sendable () throws -> any TransactionRepositoryProtocol = {
             try TransactionRepository(container: PersistenceStore.makeContainer())
         }
     ) {
         self.currencyPreferences = currencyPreferences
-        self.rateStorage = rateStorage ?? FileRateStorage(fileURL: Self.defaultRateStorageURL())
+        self.currencyConverter = currencyConverter
+            ?? CachedCurrencyConverter(storage: SharedRateStorage.makeDefault())
         self.makeRepository = makeRepository
-    }
-
-    private static func defaultRateStorageURL() -> URL {
-        FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: PersistenceStore.appGroupIdentifier)?
-            .appending(path: KronoWidgetConstants.exchangeRatesFileName)
-            ?? FileManager.default.temporaryDirectory.appending(path: KronoWidgetConstants.exchangeRatesFileName)
     }
 
     func resolveTransactionRepository() throws -> any TransactionRepositoryProtocol {
@@ -42,7 +36,7 @@ final class WidgetDIContainer: Sendable {
     func makeProvider() -> KronoProvider {
         KronoProvider(
             currencyPreferences: currencyPreferences,
-            rateStorage: rateStorage,
+            currencyConverter: currencyConverter,
             makeRepository: makeRepository
         )
     }

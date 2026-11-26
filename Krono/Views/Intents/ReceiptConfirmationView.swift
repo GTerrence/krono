@@ -36,8 +36,7 @@ struct ReceiptConfirmationView: View {
 
     let draftID: String
     let merchant: String
-    let amount: Decimal
-    let currencyCode: String
+    let money: Money
     var convertedAmount: String?
     let category: ExpenseCategory
     let capturedAt: Date
@@ -46,16 +45,8 @@ struct ReceiptConfirmationView: View {
     let thumbnailData: Data?
     let editURL: URL?
 
-    private var positiveAmount: Decimal {
-        abs(amount)
-    }
-
-    private var signedAmount: Decimal {
-        -positiveAmount
-    }
-
     private var bannerAmountText: String {
-        let primary = positiveAmount.formattedCurrency(code: currencyCode)
+        let primary = money.formattedDisplay
         guard let convertedAmount, !convertedAmount.isEmpty else { return primary }
         return "\(primary) ≈ \(convertedAmount)"
     }
@@ -179,8 +170,8 @@ struct ReceiptConfirmationView: View {
                 Button(intent: SaveExpenseDraftIntent(
                     draftID: draftID,
                     merchant: merchant,
-                    amountString: positiveAmount.description,
-                    currencyCode: currencyCode,
+                    amountString: money.amount.description,
+                    currencyCode: money.currency.rawValue,
                     categoryRawValue: category.rawValue,
                     capturedAt: capturedAt
                 )) {
@@ -234,7 +225,7 @@ struct ReceiptConfirmationView: View {
         case .amount:
             KeyValueRow(title: kind.title) {
                 VStack(alignment: .trailing, spacing: 2) {
-                    CurrencyText(amount: signedAmount, currencyCode: currencyCode)
+                    CurrencyText(money: money, isOutflow: true)
                     if let convertedAmount, !convertedAmount.isEmpty {
                         Text("≈ \(convertedAmount)")
                             .kronoTextStyle(.caption1)
@@ -298,8 +289,7 @@ private struct KeyValueRow<Content: View>: View {
     ReceiptConfirmationView(
         draftID: "preview-1",
         merchant: "Starbucks Reserve",
-        amount: Decimal(58000),
-        currencyCode: "IDR",
+        money: try! Money(amount: Decimal(58000), currency: .idr),
         convertedAmount: "3,41 €",
         category: .foodAndDrink,
         capturedAt: Date(),
@@ -316,8 +306,7 @@ private struct KeyValueRow<Content: View>: View {
     ReceiptConfirmationView(
         draftID: "preview-2",
         merchant: "GoPay Merchant",
-        amount: Decimal(125_000),
-        currencyCode: "IDR",
+        money: try! Money(amount: Decimal(125_000), currency: .idr),
         convertedAmount: "7,35 €",
         category: .transport,
         capturedAt: Date(),
@@ -334,8 +323,7 @@ private struct KeyValueRow<Content: View>: View {
     ReceiptConfirmationView(
         draftID: "preview-3",
         merchant: "Starbucks Reserve",
-        amount: Decimal(58000),
-        currencyCode: "IDR",
+        money: try! Money(amount: Decimal(58000), currency: .idr),
         convertedAmount: "3,41 €",
         category: .foodAndDrink,
         capturedAt: Date(),

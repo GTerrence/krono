@@ -12,13 +12,9 @@ enum LedgerMockData {
 
     static let summary = SpendingSummary(
         todaySpend: money(485_000, .idr),
-        currencyOptions: [
-            CurrencyOption(code: .idr, title: "IDR"),
-            CurrencyOption(code: .eur, title: "EUR"),
-            CurrencyOption(code: .jpy, title: "JPY"),
-            CurrencyOption(code: .sgd, title: "SGD"),
-            CurrencyOption(code: .sek, title: "SEK"),
-        ],
+        currencyOptions: CurrencyCode.displayOrder.map { code in
+            CurrencyOption(code: code, title: code.rawValue)
+        },
         weeklyVelocity: [
             DailySpend(id: 0, weekday: "M", amount: 380_000, isToday: false),
             DailySpend(id: 1, weekday: "T", amount: 510_000, isToday: false),

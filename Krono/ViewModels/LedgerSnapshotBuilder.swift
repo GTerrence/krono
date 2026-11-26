@@ -7,9 +7,6 @@ import CoreDomain
 import Foundation
 
 enum LedgerSnapshotBuilder {
-    static let summaryCurrencies: [CurrencyCode] = [.idr, .eur, .jpy, .sgd, .sek]
-    static let conversionCurrencies: [CurrencyCode] = [.eur, .jpy, .sgd, .sek]
-
     static func periodTitle(for month: Date) -> String {
         month.formatted(.dateTime.month(.wide).year())
     }
@@ -19,7 +16,7 @@ enum LedgerSnapshotBuilder {
         currencyStore: any CurrencyConverting
     ) async -> [Money] {
         var conversions: [Money] = []
-        for target in conversionCurrencies where target != money.currency {
+        for target in CurrencyCode.foreignCurrencies where target != money.currency {
             if let converted = await convert(money, to: target, using: currencyStore) {
                 conversions.append(converted)
             }
@@ -88,7 +85,7 @@ enum LedgerSnapshotBuilder {
         let todaySpend = await convert(todayMoneyIDR, to: selectedCurrency, using: currencyStore)
             ?? zeroMoney(in: selectedCurrency)
 
-        let currencyOptions = summaryCurrencies.map { code in
+        let currencyOptions = CurrencyCode.displayOrder.map { code in
             CurrencyOption(code: code, title: code.rawValue)
         }
 
@@ -141,7 +138,7 @@ enum LedgerSnapshotBuilder {
         for selectedCurrency: CurrencyCode,
         currencyStore: any CurrencyConverting
     ) async -> String? {
-        let targetCurrency: CurrencyCode = selectedCurrency == .idr ? .eur : selectedCurrency
+        let targetCurrency = selectedCurrency.previewCurrency
         guard let sampleIDR = try? Money(amount: Decimal(1_000_000), currency: .idr),
               let conversion = try? await currencyStore.convert(sampleIDR, to: targetCurrency),
               conversion.money.amount > 0

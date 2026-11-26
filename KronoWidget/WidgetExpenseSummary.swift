@@ -7,18 +7,16 @@ import CoreDomain
 import Foundation
 
 struct WidgetExpenseSummary: Equatable, Sendable {
-    let todaySpend: Decimal
+    let todaySpend: Money
     let transactionCount: Int
-    let convertedAmount: Decimal
-    let convertedCurrencyCode: String
+    let convertedSpend: Money
     let lastUpdated: Date?
 
     static func empty(currency: CurrencyCode) -> WidgetExpenseSummary {
         WidgetExpenseSummary(
-            todaySpend: .zero,
+            todaySpend: try! Money(amount: .zero, currency: .base),
             transactionCount: 0,
-            convertedAmount: .zero,
-            convertedCurrencyCode: currency.rawValue,
+            convertedSpend: try! Money(amount: .zero, currency: currency),
             lastUpdated: nil
         )
     }
@@ -33,10 +31,9 @@ extension KronoWidgetEntry {
 extension WidgetExpenseSummary {
     static var preview: WidgetExpenseSummary {
         WidgetExpenseSummary(
-            todaySpend: 485_000,
+            todaySpend: try! Money(amount: 485_000, currency: .base),
             transactionCount: 6,
-            convertedAmount: Decimal(2860) / 100,
-            convertedCurrencyCode: CurrencyCode.eur.rawValue,
+            convertedSpend: try! Money(amount: Decimal(2860) / 100, currency: .eur),
             lastUpdated: Date.now.addingTimeInterval(-120)
         )
     }

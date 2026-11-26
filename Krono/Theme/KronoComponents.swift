@@ -8,44 +8,19 @@
 import CoreDomain
 import SwiftUI
 
-extension Decimal {
-    func formattedCurrency(code: String = "IDR") -> String {
-        guard let currency = CurrencyCode(rawValue: code.uppercased()) else {
-            return formatted(
-                .currency(code: code)
-                    .locale(Locale(identifier: "en_US"))
-            )
-        }
-
-        return formatted(currency.currencyFormatStyle)
-    }
-
-    func formattedAmount(code: String = "IDR") -> String {
-        guard let currency = CurrencyCode(rawValue: code.uppercased()) else {
-            return formatted(
-                .number
-                    .locale(Locale(identifier: "en_US"))
-                    .precision(.fractionLength(2))
-            )
-        }
-
-        return formatted(currency.amountFormatStyle)
-    }
-}
-
 struct CurrencyText: View {
-    let amount: Decimal
-    let currencyCode: String
+    let money: Money
+    var isOutflow: Bool
     var isHero: Bool
 
     private var formattedString: String {
-        amount.formattedCurrency(code: currencyCode)
+        isOutflow ? money.formattedOutflow : money.formattedDisplay
     }
 
     private var heroFont: Font {
         if isHero {
-            let digitCount = NSDecimalNumber(decimal: amount).stringValue.count
-            if currencyCode == "IDR", digitCount > 8 {
+            let digitCount = NSDecimalNumber(decimal: money.amount).stringValue.count
+            if money.currency == .idr, digitCount > 8 {
                 return .numericHeroMobile
             }
             return .numericHero
@@ -55,12 +30,12 @@ struct CurrencyText: View {
     }
 
     init(
-        amount: Decimal,
-        currencyCode: String = "IDR",
+        money: Money,
+        isOutflow: Bool = false,
         isHero: Bool = false
     ) {
-        self.amount = amount
-        self.currencyCode = currencyCode.uppercased()
+        self.money = money
+        self.isOutflow = isOutflow
         self.isHero = isHero
     }
 
