@@ -6,15 +6,16 @@
 import CoreCurrencyEngine
 import CoreDomain
 import CorePersistence
+import CoreReceiptParser
 import Foundation
 
 @MainActor
 final class DIContainer {
     static let shared = DIContainer()
 
-    lazy var currencyStore: CurrencyStore = {
-        if let customCurrencyStore {
-            return customCurrencyStore
+    lazy var rateStorage: any RateStorage = {
+        if let customRateStorage {
+            return customRateStorage
         }
 
         let rateStorageURL = FileManager.default
@@ -22,25 +23,41 @@ final class DIContainer {
             .appending(path: KronoWidgetConstants.exchangeRatesFileName)
             ?? FileManager.default.temporaryDirectory.appending(path: KronoWidgetConstants.exchangeRatesFileName)
 
+        return FileRateStorage(fileURL: rateStorageURL)
+    }()
+
+    lazy var currencyStore: any CurrencyConverting = {
+        if let customCurrencyStore {
+            return customCurrencyStore
+        }
+
         return CurrencyStore(
             source: FrankfurterAPIClient(),
-            storage: FileRateStorage(fileURL: rateStorageURL)
+            storage: rateStorage
         )
     }()
 
+    lazy var cachedCurrencyConverter: any CurrencyConverting = CachedCurrencyConverter(storage: rateStorage)
+
+    let currencyPreferences: WidgetCurrencyPreferences
     let widgetReloader: any WidgetTimelineReloading
 
-    private let customCurrencyStore: CurrencyStore?
+    private let customCurrencyStore: (any CurrencyConverting)?
+    private let customRateStorage: (any RateStorage)?
     private var cachedRepository: (any TransactionRepositoryProtocol)?
     private var cachedTransactionStore: TransactionStore?
 
     private init(
         transactionRepository: (any TransactionRepositoryProtocol)? = nil,
-        currencyStore: CurrencyStore? = nil,
+        currencyStore: (any CurrencyConverting)? = nil,
+        rateStorage: (any RateStorage)? = nil,
+        currencyPreferences: WidgetCurrencyPreferences = WidgetCurrencyPreferences(),
         widgetReloader: any WidgetTimelineReloading = SystemWidgetTimelineReloader()
     ) {
         cachedRepository = transactionRepository
         customCurrencyStore = currencyStore
+        customRateStorage = rateStorage
+        self.currencyPreferences = currencyPreferences
         self.widgetReloader = widgetReloader
     }
 
@@ -66,6 +83,10 @@ final class DIContainer {
         )
         cachedTransactionStore = store
         return store
+    }
+
+    func makeReceiptParser(repository: any TransactionRepositoryProtocol) -> any ReceiptParsing {
+        ReceiptScanner(merchantMemory: RepositoryMerchantCategoryMemory(repository: repository))
     }
 
     func makeLedgerViewModel() throws -> LedgerViewModel {

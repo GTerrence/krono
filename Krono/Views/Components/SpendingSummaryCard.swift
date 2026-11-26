@@ -25,18 +25,23 @@ struct SpendingSummaryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: KronoTheme.Spacing.md) {
-            VStack(alignment: .leading, spacing: KronoTheme.Spacing.xs) {
-                HStack {
+            VStack(alignment: .leading, spacing: KronoTheme.Spacing.sm) {
+                VStack(alignment: .leading, spacing: KronoTheme.Spacing.xs) {
                     Text("Today's Spend")
                         .kronoTextStyle(.subheadline)
                         .foregroundStyle(Color.labelSecondary)
-                    Spacer()
-                    CurrencySelector(options: summary.currencyOptions, selection: $selectedCurrency)
+
+                    CurrencyText(
+                        amount: summary.todaySpend.amount,
+                        currencyCode: summary.todaySpend.currency.rawValue,
+                        isHero: true
+                    )
                 }
-                CurrencyText(
-                    amount: summary.todaySpend.amount,
-                    currencyCode: summary.todaySpend.currency.rawValue,
-                    isHero: true
+
+                CurrencySelector(
+                    options: summary.currencyOptions,
+                    selection: $selectedCurrency,
+                    isFullWidth: true
                 )
             }
 

@@ -4,6 +4,7 @@
 //
 
 import CoreCurrencyEngine
+import CoreDomain
 import CorePersistence
 import Foundation
 

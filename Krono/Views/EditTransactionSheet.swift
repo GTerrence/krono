@@ -47,7 +47,7 @@ struct EditTransactionSheet: View {
                         detailsCard
                     }
 
-                    section(title: "Currency & Multi-Rate") {
+                    section(title: "Currency Preview") {
                         currencyCard
                     }
 
@@ -131,31 +131,24 @@ struct EditTransactionSheet: View {
                 .sectionHeaderStyle()
 
             HStack(alignment: .firstTextBaseline, spacing: KronoTheme.Spacing.sm) {
-                Text(viewModel.baseCurrency.symbol)
+                Text(viewModel.transactionCurrency.symbol)
                     .kronoTextStyle(.heading3)
                     .foregroundStyle(Color.labelSecondary)
 
-                if let selectedConversion = viewModel.selectedConversion {
-                    Text(selectedConversion.amount.formattedAmount(code: viewModel.baseCurrency.rawValue))
-                        .kronoTextStyle(.numericHeroMobile)
-                        .foregroundStyle(Color.labelPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                } else {
-                    TextField("0", text: $viewModel.amountText)
-                        .kronoTextStyle(.numericHeroMobile)
-                        .foregroundStyle(Color.labelPrimary)
-                        .multilineTextAlignment(.center)
-                        .frame(width: 200)
-                        .keyboardType(.decimalPad)
-                }
+                TextField("0", text: $viewModel.amountText)
+                    .kronoTextStyle(.numericHeroMobile)
+                    .foregroundStyle(Color.labelPrimary)
+                    .multilineTextAlignment(.center)
+                    .frame(width: 200)
+                    .keyboardType(.decimalPad)
             }
             .frame(maxWidth: .infinity)
 
-            if !viewModel.conversionTexts.isEmpty {
-                Text(viewModel.conversionTexts.joined(separator: " · "))
+            if let selectedPreview = viewModel.selectedPreviewConversion {
+                Text("≈ \(selectedPreview.formattedDisplay)")
                     .kronoTextStyle(.footnote)
                     .foregroundStyle(Color.labelSecondary)
+                    .monospacedDigit()
                     .lineLimit(1)
                     .padding(.horizontal, KronoTheme.Spacing.md)
                     .padding(.vertical, KronoTheme.Spacing.xs)
@@ -248,20 +241,20 @@ struct EditTransactionSheet: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: KronoTheme.Spacing.md) {
                 HStack {
-                    Text("Base Currency")
+                    Text("Preview Currency")
                         .kronoTextStyle(.subheadline)
                         .foregroundStyle(Color.labelPrimary)
 
                     Spacer()
 
-                    Text("Selected: \(viewModel.baseCurrency.localizedName)")
+                    Text(viewModel.previewCurrency.localizedName)
                         .kronoTextStyle(.caption1)
                         .foregroundStyle(Color.labelSecondary)
                 }
 
                 CurrencySelector(
-                    options: viewModel.currencyOptions,
-                    selection: $viewModel.baseCurrency,
+                    options: viewModel.previewCurrencyOptions,
+                    selection: $viewModel.previewCurrency,
                     isFullWidth: true
                 )
             }
@@ -271,19 +264,19 @@ struct EditTransactionSheet: View {
 
             HStack(spacing: KronoTheme.Spacing.md) {
                 VStack(alignment: .leading, spacing: KronoTheme.Spacing.xs) {
-                    Text("Auto-convert")
+                    Text("Converted Amount")
                         .kronoTextStyle(.body)
                         .foregroundStyle(Color.labelPrimary)
-                    Text("Updated hourly from Frankfurt feed")
+                    Text("Cached daily from Frankfurter")
                         .kronoTextStyle(.caption1)
                         .foregroundStyle(Color.labelSecondary)
                 }
 
                 Spacer(minLength: KronoTheme.Spacing.sm)
 
-                Toggle("Auto-convert", isOn: $viewModel.autoConverts)
-                    .labelsHidden()
-                    .tint(Color.green)
+                Text(viewModel.selectedPreviewConversion?.formattedDisplay ?? "—")
+                    .font(.system(.headline, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Color.labelPrimary)
             }
             .padding(.horizontal, KronoTheme.Spacing.lg)
             .padding(.vertical, KronoTheme.Spacing.md)

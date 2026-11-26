@@ -43,8 +43,8 @@ struct LogScreenshotExpenseIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
         let repository = try await DIContainer.shared.resolveTransactionRepository()
-        let receipt = try await ReceiptScanner(merchantMemory: RepositoryMerchantCategoryMemory(repository: repository))
-            .scan(imageData: screenshot.data)
+        let parser = await DIContainer.shared.makeReceiptParser(repository: repository)
+        let receipt = try await parser.scan(imageData: screenshot.data)
         guard let money = receipt.money else {
             return .result(dialog: "I couldn't find an amount in that screenshot.")
         }
@@ -59,6 +59,9 @@ struct LogScreenshotExpenseIntent: AppIntent {
         }
         let category = receipt.category ?? .others
         let formattedAmount = Self.formatted(money)
+        let targetCurrency = await DIContainer.shared.currencyPreferences.selectedCurrency
+        let cachedConverter = await DIContainer.shared.cachedCurrencyConverter
+        let convertedAmount = try? await cachedConverter.convert(money, to: targetCurrency).money.formattedDisplay
         let capturedAt = Date()
         let thumbnail = Self.makeThumbnail(from: screenshot.data)
         return .result(
@@ -67,6 +70,7 @@ struct LogScreenshotExpenseIntent: AppIntent {
                 draftID: UUID().uuidString,
                 merchant: merchantName,
                 amount: formattedAmount,
+                convertedAmount: convertedAmount,
                 categoryName: category.displayName,
                 symbolName: category.symbolName,
                 needsVerification: receipt.isLowConfidence,

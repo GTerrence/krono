@@ -43,16 +43,8 @@ public struct FileRateStorage: RateStorage {
 }
 
 /// Runs in its own process per caller, so the disk file is the only state the app, AppIntents, and widget share.
-public actor CurrencyStore {
-    public struct Conversion: Equatable, Sendable {
-        public let money: Money
-        public let publishedOn: String
-
-        public init(money: Money, publishedOn: String) {
-            self.money = money
-            self.publishedOn = publishedOn
-        }
-    }
+public actor CurrencyStore: CurrencyConverting {
+    public typealias Conversion = CurrencyConversion
 
     private let source: any RateSource
     private let storage: any RateStorage

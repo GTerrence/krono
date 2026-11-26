@@ -38,6 +38,7 @@ struct ReceiptConfirmationView: View {
     let merchant: String
     let amount: Decimal
     let currencyCode: String
+    var convertedAmount: String?
     let category: ExpenseCategory
     let capturedAt: Date
     let needsVerification: Bool
@@ -51,6 +52,12 @@ struct ReceiptConfirmationView: View {
 
     private var signedAmount: Decimal {
         -positiveAmount
+    }
+
+    private var bannerAmountText: String {
+        let primary = positiveAmount.formattedCurrency(code: currencyCode)
+        guard let convertedAmount, !convertedAmount.isEmpty else { return primary }
+        return "\(primary) ≈ \(convertedAmount)"
     }
 
     private var thumbnailImage: UIImage? {
@@ -92,7 +99,7 @@ struct ReceiptConfirmationView: View {
                     .foregroundStyle(Color.labelPrimary)
                     .lineLimit(1)
 
-                Text(positiveAmount.formattedCurrency(code: currencyCode))
+                Text(bannerAmountText)
                     .kronoTextStyle(.caption2)
                     .foregroundStyle(Color.labelSecondary)
                     .lineLimit(1)
@@ -226,7 +233,15 @@ struct ReceiptConfirmationView: View {
         switch kind {
         case .amount:
             KeyValueRow(title: kind.title) {
-                CurrencyText(amount: signedAmount, currencyCode: currencyCode)
+                VStack(alignment: .trailing, spacing: 2) {
+                    CurrencyText(amount: signedAmount, currencyCode: currencyCode)
+                    if let convertedAmount, !convertedAmount.isEmpty {
+                        Text("≈ \(convertedAmount)")
+                            .kronoTextStyle(.caption1)
+                            .foregroundStyle(Color.labelSecondary)
+                            .monospacedDigit()
+                    }
+                }
             }
         case .merchant:
             KeyValueRow(title: kind.title) {
@@ -285,6 +300,7 @@ private struct KeyValueRow<Content: View>: View {
         merchant: "Starbucks Reserve",
         amount: Decimal(58000),
         currencyCode: "IDR",
+        convertedAmount: "3,41 €",
         category: .foodAndDrink,
         capturedAt: Date(),
         needsVerification: false,
@@ -302,6 +318,7 @@ private struct KeyValueRow<Content: View>: View {
         merchant: "GoPay Merchant",
         amount: Decimal(125_000),
         currencyCode: "IDR",
+        convertedAmount: "7,35 €",
         category: .transport,
         capturedAt: Date(),
         needsVerification: true,
@@ -319,6 +336,7 @@ private struct KeyValueRow<Content: View>: View {
         merchant: "Starbucks Reserve",
         amount: Decimal(58000),
         currencyCode: "IDR",
+        convertedAmount: "3,41 €",
         category: .foodAndDrink,
         capturedAt: Date(),
         needsVerification: false,

@@ -1,7 +1,7 @@
 import CoreDomain
 import Foundation
 
-public struct ReceiptScanner: Sendable {
+public struct ReceiptScanner: ReceiptParsing {
     private let downsampler: ImageDownsampler
     private let recognizer: any TextRecognizing
     private let classifier: CategoryClassifier

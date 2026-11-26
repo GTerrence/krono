@@ -14,8 +14,10 @@ enum LedgerMockData {
         todaySpend: money(485_000, .idr),
         currencyOptions: [
             CurrencyOption(code: .idr, title: "IDR"),
-            CurrencyOption(code: .eur, title: "€27.80"),
-            CurrencyOption(code: .jpy, title: "¥4,520"),
+            CurrencyOption(code: .eur, title: "EUR"),
+            CurrencyOption(code: .jpy, title: "JPY"),
+            CurrencyOption(code: .sgd, title: "SGD"),
+            CurrencyOption(code: .sek, title: "SEK"),
         ],
         weeklyVelocity: [
             DailySpend(id: 0, weekday: "M", amount: 380_000, isToday: false),
@@ -81,9 +83,9 @@ enum LedgerMockData {
                 total: money(485_000, .idr),
                 items: [kopi, grandLucky, shell],
                 conversions: [
-                    kopi.id: [money(2.41, .eur), money(392, .jpy)],
-                    grandLucky.id: [money(17.90, .eur)],
-                    shell.id: [money(7.50, .eur)],
+                    kopi.id: [money(2.41, .eur), money(392, .jpy), money(3.64, .sgd), money(27.38, .sek)],
+                    grandLucky.id: [money(17.90, .eur), money(3016, .jpy), money(27.09, .sgd), money(203.75, .sek)],
+                    shell.id: [money(7.50, .eur), money(1259, .jpy), money(11.31, .sgd), money(85.09, .sek)],
                 ]
             ),
             LedgerDaySection(

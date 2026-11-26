@@ -103,7 +103,7 @@ private func makeStore(
 struct CurrencyStoreTests {
     @Test
     func convertsIDRWithPublishedRatesAndBankersRounding() async throws {
-        let store = makeStore()
+        let store: any CurrencyConverting = makeStore()
 
         let conversion = try await store.convert(idr(45000), to: .eur)
         let expected = try Money(amount: decimal("2.65"), currency: .eur)
@@ -229,5 +229,24 @@ struct CurrencyStoreTests {
 
         try? Data("not json".utf8).write(to: fileURL)
         #expect(storage.load() == nil)
+    }
+
+    @Test
+    func cachedConverterUsesStoredRatesThenSeedAndRejectsNonIDR() async throws {
+        let customRates = ExchangeRates(perIDR: [.eur: Decimal(2)], publishedOn: "2026-11-01")
+        let cached: any CurrencyConverting = CachedCurrencyConverter(
+            storage: MemoryRateStorage(RateSnapshot(rates: customRates, fetchedAt: Date()))
+        )
+        let fromDisk = try await cached.convert(idr(10), to: .eur)
+        #expect(fromDisk.money.amount == 20)
+        #expect(fromDisk.publishedOn == "2026-11-01")
+
+        let seeded: any CurrencyConverting = CachedCurrencyConverter(storage: MemoryRateStorage())
+        let fromSeed = try await seeded.convert(idr(45000), to: .eur)
+        try #expect(fromSeed.money == Money(amount: decimal("2.65"), currency: .eur))
+
+        await #expect(throws: CurrencyStoreError.unsupportedSourceCurrency(.eur)) {
+            try await seeded.convert(Money(amount: 5, currency: .eur), to: .jpy)
+        }
     }
 }

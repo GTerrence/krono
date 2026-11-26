@@ -3,13 +3,12 @@
 //  Krono
 //
 
-import CoreCurrencyEngine
 import CoreDomain
 import Foundation
 
 enum LedgerSnapshotBuilder {
-    private static let summaryCurrencies: [CurrencyCode] = [.idr, .eur, .jpy]
-    private static let rowConversionCurrencies: [CurrencyCode] = [.eur, .jpy]
+    static let summaryCurrencies: [CurrencyCode] = [.idr, .eur, .jpy, .sgd, .sek]
+    static let conversionCurrencies: [CurrencyCode] = [.eur, .jpy, .sgd, .sek]
 
     static func periodTitle(for month: Date) -> String {
         month.formatted(.dateTime.month(.wide).year())
@@ -17,10 +16,10 @@ enum LedgerSnapshotBuilder {
 
     static func buildConversions(
         for money: Money,
-        currencyStore: CurrencyStore
+        currencyStore: any CurrencyConverting
     ) async -> [Money] {
         var conversions: [Money] = []
-        for target in rowConversionCurrencies where target != money.currency {
+        for target in conversionCurrencies where target != money.currency {
             if let converted = await convert(money, to: target, using: currencyStore) {
                 conversions.append(converted)
             }
@@ -31,7 +30,7 @@ enum LedgerSnapshotBuilder {
     static func buildSections(
         from transactions: [CoreDomain.Transaction],
         selectedMonth: Date,
-        currencyStore: CurrencyStore,
+        currencyStore: any CurrencyConverting,
         now: Date = Date(),
         calendar: Calendar = .current
     ) async -> [LedgerDaySection] {
@@ -75,7 +74,7 @@ enum LedgerSnapshotBuilder {
     static func buildSummary(
         from transactions: [CoreDomain.Transaction],
         selectedCurrency: CurrencyCode,
-        currencyStore: CurrencyStore,
+        currencyStore: any CurrencyConverting,
         now: Date = Date(),
         calendar: Calendar = .current
     ) async -> SpendingSummary {
@@ -89,15 +88,8 @@ enum LedgerSnapshotBuilder {
         let todaySpend = await convert(todayMoneyIDR, to: selectedCurrency, using: currencyStore)
             ?? zeroMoney(in: selectedCurrency)
 
-        var currencyOptions: [CurrencyOption] = []
-        currencyOptions.reserveCapacity(summaryCurrencies.count)
-        for code in summaryCurrencies {
-            if code == .idr {
-                currencyOptions.append(CurrencyOption(code: .idr, title: CurrencyCode.idr.rawValue))
-            } else {
-                let converted = await convert(todayMoneyIDR, to: code, using: currencyStore) ?? zeroMoney(in: code)
-                currencyOptions.append(CurrencyOption(code: code, title: converted.formattedDisplay))
-            }
+        let currencyOptions = summaryCurrencies.map { code in
+            CurrencyOption(code: code, title: code.rawValue)
         }
 
         let mondayOffset = (calendar.component(.weekday, from: todayStart) + 5) % 7
@@ -147,7 +139,7 @@ enum LedgerSnapshotBuilder {
 
     static func buildMarketRateText(
         for selectedCurrency: CurrencyCode,
-        currencyStore: CurrencyStore
+        currencyStore: any CurrencyConverting
     ) async -> String? {
         let targetCurrency: CurrencyCode = selectedCurrency == .idr ? .eur : selectedCurrency
         guard let sampleIDR = try? Money(amount: Decimal(1_000_000), currency: .idr),
@@ -167,7 +159,7 @@ enum LedgerSnapshotBuilder {
     private static func convert(
         _ money: Money,
         to target: CurrencyCode,
-        using currencyStore: CurrencyStore
+        using currencyStore: any CurrencyConverting
     ) async -> Money? {
         if money.currency == target {
             return money
