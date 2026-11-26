@@ -86,7 +86,11 @@ enum ReceiptAmountExtractor {
     }
 
     static func extract(from lines: [RecognizedLine]) -> Extraction {
-        let candidates = collectCandidates(from: lines).filter { !$0.isNegative }
+        let allCandidates = collectCandidates(from: lines)
+        let positiveCandidates = allCandidates.filter { !$0.isNegative }
+        // Prefer positive amounts so itemized discounts never win, but fall back to signed
+        // outflow amounts (e.g. ShopeePay's "-Rp21.500") when no positive amount exists.
+        let candidates = positiveCandidates.isEmpty ? allCandidates : positiveCandidates
         guard let winner = candidates.max(by: { ranksLower($0, than: $1) }) else {
             return Extraction(money: nil, isLowConfidence: true)
         }
@@ -204,7 +208,7 @@ enum ReceiptAmountExtractor {
             amount: amount,
             lineIndex: lineIndex,
             hasTotalContext: hasTotalContext,
-            // A "-" glued to the number marks a discount or refund line, never the charge.
+            // Marks discount/refund lines so they lose to positive totals when both appear.
             isNegative: character(before: matchRange.lowerBound, in: text) == "-"
         )
     }

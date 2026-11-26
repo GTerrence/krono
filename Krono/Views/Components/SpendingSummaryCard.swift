@@ -64,7 +64,7 @@ struct SpendingSummaryCard: View {
 
     private var trendBadge: some View {
         let isSpendingDown = summary.vsYesterdayPercent <= 0
-        let tint: Color = isSpendingDown ? .green : .red
+        let tint: Color = isSpendingDown ? .green : .expense
         let change = summary.vsYesterdayPercent.formatted(.number.sign(strategy: .always()))
 
         return Label(

@@ -8,7 +8,7 @@
 import CoreDomain
 import SwiftUI
 
-public extension Decimal {
+extension Decimal {
     func formattedCurrency(code: String = "IDR") -> String {
         guard let currency = CurrencyCode(rawValue: code.uppercased()) else {
             return formatted(
@@ -33,10 +33,10 @@ public extension Decimal {
     }
 }
 
-public struct CurrencyText: View {
-    public let amount: Decimal
-    public let currencyCode: String
-    public var isHero: Bool
+struct CurrencyText: View {
+    let amount: Decimal
+    let currencyCode: String
+    var isHero: Bool
 
     private var formattedString: String {
         amount.formattedCurrency(code: currencyCode)
@@ -54,7 +54,7 @@ public struct CurrencyText: View {
         }
     }
 
-    public init(
+    init(
         amount: Decimal,
         currencyCode: String = "IDR",
         isHero: Bool = false
@@ -64,7 +64,7 @@ public struct CurrencyText: View {
         self.isHero = isHero
     }
 
-    public var body: some View {
+    var body: some View {
         Text(formattedString)
             .font(heroFont)
             .foregroundStyle(Color.labelPrimary)

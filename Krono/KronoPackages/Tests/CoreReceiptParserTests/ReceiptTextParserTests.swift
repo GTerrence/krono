@@ -47,10 +47,14 @@ func selectsWinningAmountByContextCurrencyAndPosition() throws {
     )
     #expect(try Money(amount: 218_000, currency: .idr) == flattened.money)
 
-    // The keyword can sit on the previous line; a mangled prefix ("-RD21.500") still yields a
-    // bare candidate.
+    // The keyword can sit on the previous line; both mangled ("-RD21.500") and signed outflow
+    // ("-Rp21.500") prefixes resolve when no positive amount exists on the receipt.
     let mangled = ReceiptTextParser.parse(lines(["Payment Details", "-RD21.500"]))
     #expect(try Money(amount: 21500, currency: .idr) == mangled.money)
+
+    let signedOutflow = ReceiptTextParser.parse(lines(["Payment Details", "-Rp21.500"]))
+    #expect(try Money(amount: 21500, currency: .idr) == signedOutflow.money)
+    #expect(!signedOutflow.isLowConfidence)
 
     let refunded = ReceiptTextParser.parse(lines(["Total -66.400", "Rp 21.500"]))
     #expect(try Money(amount: 21500, currency: .idr) == refunded.money)
