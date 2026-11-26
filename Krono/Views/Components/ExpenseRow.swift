@@ -9,9 +9,13 @@ import SwiftUI
 struct ExpenseRow: View {
     let transaction: CoreDomain.Transaction
     var conversions: [Money] = []
+    var preferredCurrency: CurrencyCode = .eur
 
     private var convertedMoney: Money? {
-        conversions.first { $0.currency == .eur } ?? conversions.first
+        let targetCurrency: CurrencyCode = preferredCurrency == .idr ? .eur : preferredCurrency
+        return conversions.first { $0.currency == targetCurrency }
+            ?? conversions.first { $0.currency == .eur }
+            ?? conversions.first
     }
 
     private var timeText: String {

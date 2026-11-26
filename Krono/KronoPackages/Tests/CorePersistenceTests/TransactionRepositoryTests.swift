@@ -24,7 +24,7 @@ struct TransactionRepositoryTests {
             category: .transport,
             createdAt: Date(timeIntervalSince1970: 200)
         )
-        let repository = TransactionRepository(container: container)
+        let repository: any TransactionRepositoryProtocol = TransactionRepository(container: container)
         var changes = await repository.changes().makeAsyncIterator()
         #expect(try await repository.fetchTransactions() == [])
 
@@ -66,7 +66,7 @@ struct TransactionRepositoryTests {
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let amount = try #require(Decimal(string: "92200"))
-        let repository = TransactionRepository(container: container)
+        let repository: any TransactionRepositoryProtocol = TransactionRepository(container: container)
         try await repository.save(Transaction(
             merchantName: "Cafe",
             money: Money(amount: amount, currency: .idr),

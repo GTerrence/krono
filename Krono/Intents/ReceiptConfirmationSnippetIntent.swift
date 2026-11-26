@@ -12,6 +12,7 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
     @Parameter(title: "Draft ID", default: "") var draftID: String
     @Parameter(title: "Merchant", default: "") var merchant: String
     @Parameter(title: "Amount", default: "") var amount: String
+    @Parameter(title: "Converted Amount") var convertedAmount: String?
     @Parameter(title: "Category", default: "") var categoryName: String
     @Parameter(title: "Symbol", default: "") var symbolName: String
     @Parameter(title: "Needs Verification", default: false) var needsVerification: Bool
@@ -27,6 +28,7 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
         draftID: String,
         merchant: String,
         amount: String,
+        convertedAmount: String? = nil,
         categoryName: String,
         symbolName: String,
         needsVerification: Bool,
@@ -39,6 +41,7 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
         self.draftID = draftID
         self.merchant = merchant
         self.amount = amount
+        self.convertedAmount = convertedAmount
         self.categoryName = categoryName
         self.symbolName = symbolName
         self.needsVerification = needsVerification
@@ -65,6 +68,7 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
             merchant: merchant,
             amount: parsedAmount,
             currencyCode: currencyCode,
+            convertedAmount: convertedAmount,
             category: category,
             capturedAt: capturedAt ?? Date(),
             needsVerification: needsVerification,

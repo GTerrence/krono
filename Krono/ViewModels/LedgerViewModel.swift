@@ -3,9 +3,7 @@
 //  Krono
 //
 
-import CoreCurrencyEngine
 import CoreDomain
-import CorePersistence
 import Foundation
 import Observation
 
@@ -31,7 +29,7 @@ final class LedgerViewModel {
     let calendar: Calendar
 
     private let transactionStore: TransactionStore
-    private let currencyStore: CurrencyStore
+    private let currencyStore: any CurrencyConverting
     private let widgetReloader: (any WidgetTimelineReloading)?
     private let now: @Sendable () -> Date
 
@@ -62,7 +60,7 @@ final class LedgerViewModel {
 
     init(
         transactionStore: TransactionStore,
-        currencyStore: CurrencyStore,
+        currencyStore: any CurrencyConverting,
         widgetReloader: (any WidgetTimelineReloading)? = nil,
         selectedMonth: Date = Date(),
         calendar: Calendar = .current,
@@ -124,9 +122,11 @@ final class LedgerViewModel {
     }
 
     func makeEditTransactionViewModel(for transaction: CoreDomain.Transaction) -> EditTransactionViewModel {
-        EditTransactionViewModel(
+        let preferredPreviewCurrency: CurrencyCode = selectedCurrency == .idr ? .eur : selectedCurrency
+        return EditTransactionViewModel(
             transaction: transaction,
             conversions: selectedConversions,
+            previewCurrency: preferredPreviewCurrency,
             marketRateText: marketRateText,
             repository: transactionStore.repository,
             currencyStore: currencyStore,

@@ -41,7 +41,7 @@ func parsesAndClassifiesSampleReceipts(
     merchantFragment: String
 ) async throws {
     let url = try #require(Bundle.module.url(forResource: name, withExtension: "png"))
-    let scanner = ReceiptScanner(classifier: CategoryClassifier(embedding: NoEmbedding()))
+    let scanner: any ReceiptParsing = ReceiptScanner(classifier: CategoryClassifier(embedding: NoEmbedding()))
     let receipt = try await scanner.scan(imageData: Data(contentsOf: url))
 
     #expect(try Money(amount: expectedAmount, currency: .idr) == receipt.money)

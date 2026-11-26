@@ -20,6 +20,7 @@ struct LedgerDaySection: Identifiable, Equatable, Sendable, RedactedPlaceholderP
 
 struct ExpenseDaySection: View {
     let section: LedgerDaySection
+    var preferredCurrency: CurrencyCode = .eur
     var onItemTap: (CoreDomain.Transaction) -> Void = { _ in }
 
     var body: some View {
@@ -45,7 +46,8 @@ struct ExpenseDaySection: View {
                     } label: {
                         ExpenseRow(
                             transaction: transaction,
-                            conversions: section.conversions[transaction.id] ?? []
+                            conversions: section.conversions[transaction.id] ?? [],
+                            preferredCurrency: preferredCurrency
                         )
                         .contentShape(Rectangle())
                     }

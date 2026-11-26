@@ -42,7 +42,10 @@ struct LedgerView: View {
                     ) { sections in
                         VStack(alignment: .leading, spacing: KronoTheme.Spacing.xl) {
                             ForEach(sections) { section in
-                                ExpenseDaySection(section: section) { transaction in
+                                ExpenseDaySection(
+                                    section: section,
+                                    preferredCurrency: viewModel.selectedCurrency
+                                ) { transaction in
                                     viewModel.selectTransaction(transaction, in: section)
                                 }
                             }

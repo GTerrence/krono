@@ -3,9 +3,7 @@
 //  Krono
 //
 
-import CoreCurrencyEngine
 import CoreDomain
-import CorePersistence
 import Foundation
 import Observation
 
@@ -28,20 +26,26 @@ final class EditTransactionViewModel {
     }
 
     var category: ExpenseCategory
-    var baseCurrency: CurrencyCode
-    var autoConverts: Bool
+    var previewCurrency: CurrencyCode {
+        didSet {
+            guard previewCurrency != oldValue else { return }
+            refreshMarketRate()
+        }
+    }
+
     var isDeleteConfirmationPresented = false
 
     let isNewDraft: Bool
 
     private let transaction: CoreDomain.Transaction
     private let repository: any TransactionRepositoryProtocol
-    private let currencyStore: CurrencyStore?
+    private let currencyStore: (any CurrencyConverting)?
     private let widgetReloader: (any WidgetTimelineReloading)?
     private let calendar: Calendar
     private let now: () -> Date
 
     private var conversionTask: Task<Void, Never>?
+    private var marketRateTask: Task<Void, Never>?
 
     var isErrorPresented: Bool {
         get { !(errorMessage ?? "").isEmpty }
@@ -68,23 +72,14 @@ final class EditTransactionViewModel {
         !trimmedMerchantName.isEmpty && (parsedAmount ?? 0) > 0
     }
 
-    var availableCurrencies: [CurrencyCode] {
-        var currencies = [transaction.money.currency]
-        for conversion in conversions where !currencies.contains(conversion.currency) {
-            currencies.append(conversion.currency)
-        }
-        return currencies
-    }
-
-    var currencyOptions: [CurrencyOption] {
-        availableCurrencies.map { currency in
-            CurrencyOption(code: currency, title: "\(currency.rawValue) (\(currency.symbol))")
+    var previewCurrencyOptions: [CurrencyOption] {
+        LedgerSnapshotBuilder.conversionCurrencies.map { currency in
+            CurrencyOption(code: currency, title: currency.rawValue)
         }
     }
 
-    var selectedConversion: Money? {
-        guard baseCurrency != transaction.money.currency else { return nil }
-        return conversions.first { $0.currency == baseCurrency }
+    var selectedPreviewConversion: Money? {
+        conversions.first { $0.currency == previewCurrency }
     }
 
     var currentBaseMoney: Money? {
@@ -94,15 +89,6 @@ final class EditTransactionViewModel {
             return nil
         }
         return money
-    }
-
-    var conversionTexts: [String] {
-        let primaryMoney = currentBaseMoney ?? transaction.money
-        var seen: Set<CurrencyCode> = [baseCurrency]
-        let otherMonies = ([primaryMoney] + conversions).filter { seen.insert($0.currency).inserted }
-        return otherMonies.enumerated().map { index, money in
-            index == 0 ? "≈ \(money.formattedDisplay)" : money.formattedDisplay
-        }
     }
 
     var dateChipText: String {
@@ -125,9 +111,10 @@ final class EditTransactionViewModel {
     init(
         transaction: CoreDomain.Transaction,
         conversions: [Money] = [],
+        previewCurrency: CurrencyCode = .eur,
         marketRateText: String? = nil,
         repository: any TransactionRepositoryProtocol,
-        currencyStore: CurrencyStore? = nil,
+        currencyStore: (any CurrencyConverting)? = nil,
         widgetReloader: (any WidgetTimelineReloading)? = nil,
         isNewDraft: Bool = false,
         calendar: Calendar = .current,
@@ -146,8 +133,14 @@ final class EditTransactionViewModel {
         merchantName = transaction.merchantName
         amountText = Self.formatEditableAmount(transaction.money.amount, currency: transaction.money.currency)
         category = transaction.category
-        baseCurrency = transaction.money.currency
-        autoConverts = true
+        self.previewCurrency = LedgerSnapshotBuilder.conversionCurrencies.contains(previewCurrency)
+            ? previewCurrency
+            : .eur
+    }
+
+    isolated deinit {
+        conversionTask?.cancel()
+        marketRateTask?.cancel()
     }
 
     private static func formatEditableAmount(_ amount: Decimal, currency: CurrencyCode) -> String {
@@ -227,15 +220,13 @@ final class EditTransactionViewModel {
 
     func loadConversionsIfNeeded() async {
         guard let currencyStore else { return }
-        if conversions.isEmpty, let money = currentBaseMoney {
+        if conversions.count < LedgerSnapshotBuilder.conversionCurrencies.count, let money = currentBaseMoney {
             conversions = await LedgerSnapshotBuilder.buildConversions(for: money, currencyStore: currencyStore)
         }
-        if marketRateText == nil {
-            marketRateText = await LedgerSnapshotBuilder.buildMarketRateText(
-                for: baseCurrency,
-                currencyStore: currencyStore
-            )
-        }
+        marketRateText = await LedgerSnapshotBuilder.buildMarketRateText(
+            for: previewCurrency,
+            currencyStore: currencyStore
+        )
     }
 
     private func refreshConversionsIfNeeded() {
@@ -249,6 +240,21 @@ final class EditTransactionViewModel {
             )
             guard !Task.isCancelled else { return }
             conversions = updated
+        }
+    }
+
+    private func refreshMarketRate() {
+        marketRateTask?.cancel()
+        guard let currencyStore else { return }
+
+        let target = previewCurrency
+        marketRateTask = Task {
+            let updated = await LedgerSnapshotBuilder.buildMarketRateText(
+                for: target,
+                currencyStore: currencyStore
+            )
+            guard !Task.isCancelled else { return }
+            marketRateText = updated
         }
     }
 }
