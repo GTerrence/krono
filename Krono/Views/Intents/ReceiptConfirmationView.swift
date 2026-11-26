@@ -212,18 +212,18 @@ struct ReceiptConfirmationView: View {
         HStack(spacing: KronoTheme.Spacing.sm) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: Layout.statusIconSize, weight: .semibold))
-                .foregroundStyle(Color.income)
+                .foregroundStyle(Color.green)
 
             Text("Saved to \(category.displayName)")
                 .kronoTextStyle(.headline)
-                .foregroundStyle(Color.income)
+                .foregroundStyle(Color.green)
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, KronoTheme.Spacing.lg)
         .padding(.vertical, KronoTheme.Spacing.md)
         .background(
-            Color.income.opacity(0.12),
+            Color.green.opacity(0.12),
             in: RoundedRectangle(cornerRadius: KronoTheme.CornerRadius.md, style: .continuous)
         )
     }

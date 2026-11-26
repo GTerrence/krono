@@ -7,80 +7,54 @@
 
 import SwiftUI
 
-public extension Font {
+extension Font {
     static let numericHero = Font.system(size: 40, weight: .bold, design: .rounded).monospacedDigit()
     static let numericHeroMobile = Font.system(size: 32, weight: .bold, design: .rounded).monospacedDigit()
-
-    static let headingLarge = Font.system(size: 34, weight: .bold)
-    static let heading1 = Font.system(size: 28, weight: .bold)
-    static let heading2 = Font.system(size: 22, weight: .bold)
-    static let heading3 = Font.system(size: 20, weight: .semibold)
-
-    static let kronoHeadline = Font.system(size: 17, weight: .semibold)
-    static let kronoBody = Font.system(size: 17, weight: .regular)
-    static let kronoCallout = Font.system(size: 16, weight: .regular)
-    static let kronoSubheadline = Font.system(size: 15, weight: .regular)
-    static let kronoFootnote = Font.system(size: 13, weight: .regular)
-    static let kronoCaption1 = Font.system(size: 12, weight: .regular)
-    static let kronoCaption2 = Font.system(size: 11, weight: .medium)
 }
 
-public enum KronoTextStyle: CaseIterable {
-    case numericHero
+enum KronoTextStyle {
     case numericHeroMobile
     case headingLarge
-    case heading1
     case heading2
     case heading3
     case headline
     case body
-    case callout
     case subheadline
     case footnote
     case caption1
     case caption2
 
-    public var font: Font {
+    var font: Font {
         switch self {
-        case .numericHero:
-            .numericHero
         case .numericHeroMobile:
             .numericHeroMobile
         case .headingLarge:
-            .headingLarge
-        case .heading1:
-            .heading1
+            .system(size: 34, weight: .bold)
         case .heading2:
-            .heading2
+            .system(size: 22, weight: .bold)
         case .heading3:
-            .heading3
+            .system(size: 20, weight: .semibold)
         case .headline:
-            .kronoHeadline
+            .system(size: 17, weight: .semibold)
         case .body:
-            .kronoBody
-        case .callout:
-            .kronoCallout
+            .system(size: 17, weight: .regular)
         case .subheadline:
-            .kronoSubheadline
+            .system(size: 15, weight: .regular)
         case .footnote:
-            .kronoFootnote
+            .system(size: 13, weight: .regular)
         case .caption1:
-            .kronoCaption1
+            .system(size: 12, weight: .regular)
         case .caption2:
-            .kronoCaption2
+            .system(size: 11, weight: .medium)
         }
     }
 
-    public var tracking: CGFloat {
+    var tracking: CGFloat {
         switch self {
-        case .numericHero:
-            -0.50
         case .numericHeroMobile:
             -0.40
         case .headingLarge:
             0.37
-        case .heading1:
-            0.36
         case .heading2:
             0.35
         case .heading3:
@@ -89,8 +63,6 @@ public enum KronoTextStyle: CaseIterable {
             -0.41
         case .body:
             -0.41
-        case .callout:
-            -0.32
         case .subheadline:
             -0.24
         case .footnote:
@@ -102,16 +74,12 @@ public enum KronoTextStyle: CaseIterable {
         }
     }
 
-    public var lineSpacing: CGFloat {
+    var lineSpacing: CGFloat {
         switch self {
-        case .numericHero:
-            8
         case .numericHeroMobile:
             6
         case .headingLarge:
             7
-        case .heading1:
-            6
         case .heading2:
             6
         case .heading3:
@@ -119,8 +87,6 @@ public enum KronoTextStyle: CaseIterable {
         case .headline:
             5
         case .body:
-            5
-        case .callout:
             5
         case .subheadline:
             5
@@ -134,10 +100,10 @@ public enum KronoTextStyle: CaseIterable {
     }
 }
 
-public struct KronoTextStyleModifier: ViewModifier {
-    public let style: KronoTextStyle
+struct KronoTextStyleModifier: ViewModifier {
+    let style: KronoTextStyle
 
-    public func body(content: Content) -> some View {
+    func body(content: Content) -> some View {
         content
             .font(style.font)
             .tracking(style.tracking)
@@ -145,7 +111,7 @@ public struct KronoTextStyleModifier: ViewModifier {
     }
 }
 
-public extension View {
+extension View {
     func kronoTextStyle(_ style: KronoTextStyle) -> some View {
         modifier(KronoTextStyleModifier(style: style))
     }
