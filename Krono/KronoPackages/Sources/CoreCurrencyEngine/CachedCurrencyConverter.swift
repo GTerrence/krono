@@ -1,6 +1,5 @@
 import CoreDomain
 
-/// Converts IDR amounts using only cached disk rates and bundled seed fallback (zero network calls).
 public struct CachedCurrencyConverter: CurrencyConverting {
     private let storage: any RateStorage
     private let seed: ExchangeRates
