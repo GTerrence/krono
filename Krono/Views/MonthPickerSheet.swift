@@ -46,16 +46,14 @@ struct MonthPickerSheet: View {
         self.onSelect = onSelect
 
         let minStart = calendar.date(from: DateComponents(year: Self.minYear, month: 1, day: 1)) ?? currentMonth
-        let normalizedCurrent = calendar.dateInterval(of: .month, for: currentMonth)?.start ?? currentMonth
-        let normalizedSelected = calendar.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
+        let normalizedCurrent = calendar.startOfMonth(for: currentMonth)
+        let normalizedSelected = calendar.startOfMonth(for: selectedMonth)
         let initialMonth = min(max(normalizedSelected, minStart), normalizedCurrent)
         _draftMonth = State(initialValue: initialMonth)
     }
 
     var body: some View {
-        VStack(spacing: KronoTheme.Spacing.md) {
-            header
-
+        NavigationStack {
             VStack(spacing: KronoTheme.Spacing.md) {
                 YearMonthDatePicker(
                     selection: $draftMonth,
@@ -72,41 +70,31 @@ struct MonthPickerSheet: View {
                 .buttonStyle(.kronoSecondary)
                 .disabled(isCurrentMonthSelected)
                 .opacity(isCurrentMonthSelected ? 0.45 : 1)
+
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, KronoTheme.Spacing.margin)
+            .padding(.top, KronoTheme.Spacing.sm)
+            .padding(.bottom, KronoTheme.Spacing.md)
+            .background(Color.canvasBackground)
+            .navigationTitle("Select Month")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        onSelect(draftMonth)
+                        dismiss()
+                    }
+                }
+            }
         }
-        .padding(.bottom, KronoTheme.Spacing.md)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(Color.canvasBackground)
         .tint(Color.brandPrimary)
-    }
-
-    private var header: some View {
-        HStack {
-            Button("Cancel") {
-                dismiss()
-            }
-            .kronoTextStyle(.body)
-            .foregroundStyle(Color.brandPrimary)
-
-            Spacer()
-
-            Text("Select Month")
-                .kronoTextStyle(.headline)
-                .foregroundStyle(Color.labelPrimary)
-
-            Spacer()
-
-            Button("Done") {
-                onSelect(draftMonth)
-                dismiss()
-            }
-            .kronoTextStyle(.headline)
-            .foregroundStyle(Color.brandPrimary)
-        }
-        .padding(.horizontal, KronoTheme.Spacing.margin)
-        .padding(.top, KronoTheme.Spacing.lg)
-        .padding(.bottom, KronoTheme.Spacing.xs)
     }
 }
 
@@ -122,8 +110,7 @@ private struct YearMonthDatePicker: UIViewRepresentable {
 
         @objc
         func valueChanged(_ sender: UIDatePicker) {
-            let normalized = calendar.dateInterval(of: .month, for: sender.date)?.start ?? sender.date
-            selection.wrappedValue = normalized
+            selection.wrappedValue = calendar.startOfMonth(for: sender.date)
         }
     }
 
@@ -166,8 +153,7 @@ private struct YearMonthDatePicker: UIViewRepresentable {
 
 #Preview {
     let calendar = Calendar.current
-    let now = Date()
-    let currentMonth = calendar.dateInterval(of: .month, for: now)?.start ?? now
+    let currentMonth = calendar.startOfMonth(for: Date())
     let previousMonth = calendar.date(byAdding: .month, value: -1, to: currentMonth) ?? currentMonth
 
     MonthPickerSheet(

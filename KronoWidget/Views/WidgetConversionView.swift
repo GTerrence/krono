@@ -4,6 +4,7 @@
 //
 
 import AppIntents
+import CoreDomain
 import SwiftUI
 
 struct WidgetConversionView: View {
@@ -24,16 +25,13 @@ struct WidgetConversionView: View {
                         .foregroundStyle(Color.green)
                 }
 
-                Text(
-                    summary.convertedAmount,
-                    format: .currency(code: summary.convertedCurrencyCode)
-                )
-                .font(.system(.title3, design: .rounded).monospacedDigit().weight(.bold))
-                .foregroundStyle(Color.brandPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                Text(summary.convertedSpend.formattedDisplay)
+                    .font(.system(.title3, design: .rounded).monospacedDigit().weight(.bold))
+                    .foregroundStyle(Color.brandPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
 
-                Text("\(summary.convertedCurrencyCode) Live Rate")
+                Text("\(summary.convertedSpend.currency.rawValue) Live Rate")
                     .kronoTextStyle(.caption2)
                     .foregroundStyle(Color.labelSecondary)
             }

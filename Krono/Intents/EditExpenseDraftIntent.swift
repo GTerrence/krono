@@ -50,7 +50,7 @@ enum ExpenseDraftFactory {
     ) throws -> CoreDomain.Transaction {
         let currency = CurrencyCode(rawValue: currencyCode) ?? .idr
         let category = ExpenseCategory(rawValue: categoryRawValue) ?? .others
-        let parsedAmount = Decimal(string: amountString, locale: Locale(identifier: "en_US_POSIX")) ?? .zero
+        let parsedAmount = Decimal(string: amountString, locale: .posix) ?? .zero
         let money = try Money(amount: max(parsedAmount, .zero), currency: currency)
         return CoreDomain.Transaction(
             merchantName: merchant,

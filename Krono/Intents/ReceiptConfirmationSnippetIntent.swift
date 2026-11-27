@@ -7,8 +7,6 @@ import UniformTypeIdentifiers
 struct ReceiptConfirmationSnippetIntent: SnippetIntent {
     static let title: LocalizedStringResource = "Receipt Confirmation"
 
-    private static let posixLocale = Locale(identifier: "en_US_POSIX")
-
     @Parameter(title: "Draft ID", default: "") var draftID: String
     @Parameter(title: "Merchant", default: "") var merchant: String
     @Parameter(title: "Amount", default: "") var amount: String
@@ -54,8 +52,14 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
 
     func perform() async throws -> some IntentResult & ShowsSnippetView {
         let isSaved = await ExpenseDraftStatusStore.isSaved(draftID)
-        let parsedAmount = Decimal(string: amountString, locale: Self.posixLocale) ?? .zero
-        let category = ExpenseCategory(rawValue: categoryRawValue) ?? .others
+        let draft = try ExpenseDraftFactory.makeTransaction(
+            merchant: merchant,
+            amountString: amountString,
+            currencyCode: currencyCode,
+            categoryRawValue: categoryRawValue,
+            createdAt: capturedAt ?? Date(),
+            isVerified: isSaved
+        )
         let editURL = ExpenseDraftFactory.editURL(
             merchant: merchant,
             amountString: amountString,
@@ -65,12 +69,11 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
 
         return .result(view: ReceiptConfirmationView(
             draftID: draftID,
-            merchant: merchant,
-            amount: parsedAmount,
-            currencyCode: currencyCode,
+            merchant: draft.merchantName,
+            money: draft.money,
             convertedAmount: convertedAmount,
-            category: category,
-            capturedAt: capturedAt ?? Date(),
+            category: draft.category,
+            capturedAt: draft.createdAt,
             needsVerification: needsVerification,
             isSaved: isSaved,
             thumbnailData: thumbnail?.data,

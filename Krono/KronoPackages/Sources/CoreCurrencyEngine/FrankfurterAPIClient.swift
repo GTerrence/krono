@@ -8,8 +8,6 @@ public enum CurrencyRateError: Error, Equatable {
 public struct FrankfurterAPIClient: RateSource {
     public static let productionBaseURL = URL(string: "https://api.frankfurter.dev")!
 
-    static let appCurrencies: [CurrencyCode] = [.eur, .jpy, .sgd, .sek]
-
     private let baseURL: URL
     private let httpClient: HTTPClient
 
@@ -23,13 +21,16 @@ public struct FrankfurterAPIClient: RateSource {
             baseURL: baseURL,
             path: "/v1/latest",
             queryItems: [
-                URLQueryItem(name: "base", value: CurrencyCode.idr.rawValue),
-                URLQueryItem(name: "symbols", value: Self.appCurrencies.map(\.rawValue).joined(separator: ",")),
+                URLQueryItem(name: "base", value: CurrencyCode.base.rawValue),
+                URLQueryItem(
+                    name: "symbols",
+                    value: CurrencyCode.foreignCurrencies.map(\.rawValue).joined(separator: ",")
+                ),
             ]
         )
 
         let dto = try await httpClient.send(request, as: FrankfurterResponseDTO.self)
-        guard dto.base == CurrencyCode.idr.rawValue else {
+        guard dto.base == CurrencyCode.base.rawValue else {
             throw CurrencyRateError.unexpectedBase(dto.base)
         }
 

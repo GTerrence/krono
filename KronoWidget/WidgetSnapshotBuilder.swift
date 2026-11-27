@@ -3,7 +3,6 @@
 //  KronoWidget
 //
 
-import CoreCurrencyEngine
 import CoreDomain
 import Foundation
 import WidgetKit
@@ -12,25 +11,24 @@ enum WidgetSnapshotBuilder {
     static func buildSummary(
         from transactions: [CoreDomain.Transaction],
         targetCurrency: CurrencyCode,
-        rates: ExchangeRates,
+        currencyConverter: any CurrencyConverting,
         now: Date = Date(),
         calendar: Calendar = .current
-    ) -> WidgetExpenseSummary {
+    ) async -> WidgetExpenseSummary {
         let todayTransactions = transactions.filter { calendar.isDate($0.createdAt, inSameDayAs: now) }
-        let todaySpendIDR = todayTransactions
-            .filter { $0.money.currency == .idr }
+        let todaySpendAmount = todayTransactions
+            .filter { $0.money.currency == .base }
             .reduce(Decimal.zero) { $0 + $1.money.amount }
 
-        let rate = rates.rate(for: targetCurrency)
-            ?? ExchangeRates.bundledSeed.rate(for: targetCurrency)
-            ?? .zero
-        let convertedAmount = (try? Money(amount: todaySpendIDR * rate, currency: targetCurrency))?.amount ?? .zero
+        let todaySpend = (try? Money(amount: todaySpendAmount, currency: .base))
+            ?? (try! Money(amount: .zero, currency: .base))
+        let convertedSpend = await (try? currencyConverter.convert(todaySpend, to: targetCurrency).money)
+            ?? (try! Money(amount: .zero, currency: targetCurrency))
 
         return WidgetExpenseSummary(
-            todaySpend: todaySpendIDR,
+            todaySpend: todaySpend,
             transactionCount: todayTransactions.count,
-            convertedAmount: convertedAmount,
-            convertedCurrencyCode: targetCurrency.rawValue,
+            convertedSpend: convertedSpend,
             lastUpdated: todayTransactions.isEmpty ? nil : now
         )
     }
@@ -38,18 +36,15 @@ enum WidgetSnapshotBuilder {
     static func buildTimeline(
         from transactions: [CoreDomain.Transaction],
         targetCurrency: CurrencyCode,
-        rates: ExchangeRates,
+        currencyConverter: any CurrencyConverting,
         now: Date = Date(),
         calendar: Calendar = .current
-    ) -> Timeline<KronoWidgetEntry> {
-        let todayStart = calendar.startOfDay(for: now)
-        let nextDayStart = calendar.date(byAdding: .day, value: 1, to: todayStart)
-            ?? now.addingTimeInterval(24 * 60 * 60)
-
-        let currentSummary = buildSummary(
+    ) async -> Timeline<KronoWidgetEntry> {
+        let nextDayStart = calendar.dayInterval(for: now).end
+        let currentSummary = await buildSummary(
             from: transactions,
             targetCurrency: targetCurrency,
-            rates: rates,
+            currencyConverter: currencyConverter,
             now: now,
             calendar: calendar
         )

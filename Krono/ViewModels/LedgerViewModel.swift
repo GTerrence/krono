@@ -46,8 +46,7 @@ final class LedgerViewModel {
     }
 
     var currentMonth: Date {
-        let today = now()
-        return calendar.dateInterval(of: .month, for: today)?.start ?? today
+        calendar.startOfMonth(for: now())
     }
 
     var isFilteringNonCurrentMonth: Bool {
@@ -69,7 +68,7 @@ final class LedgerViewModel {
         self.transactionStore = transactionStore
         self.currencyStore = currencyStore
         self.widgetReloader = widgetReloader
-        self.selectedMonth = calendar.dateInterval(of: .month, for: selectedMonth)?.start ?? selectedMonth
+        self.selectedMonth = calendar.startOfMonth(for: selectedMonth)
         self.calendar = calendar
         self.now = now
     }
@@ -93,7 +92,7 @@ final class LedgerViewModel {
     }
 
     func selectMonth(_ month: Date) {
-        let normalized = calendar.dateInterval(of: .month, for: month)?.start ?? month
+        let normalized = calendar.startOfMonth(for: month)
         guard !calendar.isDate(normalized, equalTo: selectedMonth, toGranularity: .month) else { return }
         selectedMonth = normalized
         guard hasLoaded else { return }
@@ -122,7 +121,7 @@ final class LedgerViewModel {
     }
 
     func makeEditTransactionViewModel(for transaction: CoreDomain.Transaction) -> EditTransactionViewModel {
-        let preferredPreviewCurrency: CurrencyCode = selectedCurrency == .idr ? .eur : selectedCurrency
+        let preferredPreviewCurrency = selectedCurrency.previewCurrency
         return EditTransactionViewModel(
             transaction: transaction,
             conversions: selectedConversions,
@@ -166,29 +165,18 @@ final class LedgerViewModel {
         latestTransactions = transactions
         guard hasLoaded else { return }
 
-        summaryTask?.cancel()
-        sectionsTask?.cancel()
-        summaryTask = Task { await rebuildSummary() }
-        sectionsTask = Task { await rebuildSections() }
+        _ = startRebuilds()
     }
 
     private func fetchAndReload() async {
-        summaryTask?.cancel()
-        sectionsTask?.cancel()
-
-        if summaryState.value == nil {
-            summaryState = .loading
-        }
-        if sectionsState.value == nil {
-            sectionsState = .loading
-        }
+        cancelRebuildsAndShowLoadingIfNeeded()
 
         do {
             try await transactionStore.load()
             latestTransactions = transactionStore.transactions
             hasLoaded = true
             startObservingTransactions()
-            await reloadAll()
+            await awaitRebuilds()
         } catch {
             let content = ErrorStateContent(
                 title: "Unable to Load Expenses",
@@ -200,6 +188,11 @@ final class LedgerViewModel {
     }
 
     private func reloadAll() async {
+        cancelRebuildsAndShowLoadingIfNeeded()
+        await awaitRebuilds()
+    }
+
+    private func cancelRebuildsAndShowLoadingIfNeeded() {
         summaryTask?.cancel()
         sectionsTask?.cancel()
 
@@ -209,12 +202,21 @@ final class LedgerViewModel {
         if sectionsState.value == nil {
             sectionsState = .loading
         }
+    }
+
+    private func startRebuilds() -> (Task<Void, Never>, Task<Void, Never>) {
+        summaryTask?.cancel()
+        sectionsTask?.cancel()
 
         let summaryRebuild = Task { await rebuildSummary() }
         let sectionsRebuild = Task { await rebuildSections() }
         summaryTask = summaryRebuild
         sectionsTask = sectionsRebuild
+        return (summaryRebuild, sectionsRebuild)
+    }
 
+    private func awaitRebuilds() async {
+        let (summaryRebuild, sectionsRebuild) = startRebuilds()
         await summaryRebuild.value
         await sectionsRebuild.value
     }

@@ -3,6 +3,7 @@
 //  KronoWidget
 //
 
+import CoreDomain
 import SwiftUI
 
 struct WidgetSpendView: View {
@@ -16,18 +17,15 @@ struct WidgetSpendView: View {
                     .foregroundStyle(Color.labelSecondary)
 
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text("Rp")
+                    Text(summary.todaySpend.currency.symbol)
                         .kronoTextStyle(.heading3)
                         .foregroundStyle(Color.labelSecondary)
 
-                    Text(
-                        summary.todaySpend,
-                        format: .number.grouping(.automatic).precision(.fractionLength(0))
-                    )
-                    .font(.numericHeroMobile)
-                    .foregroundStyle(Color.labelPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    Text(summary.todaySpend.formattedAmount)
+                        .font(.numericHeroMobile)
+                        .foregroundStyle(Color.labelPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
 

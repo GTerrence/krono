@@ -28,13 +28,27 @@ public struct ExchangeRates: Equatable, Sendable {
     }
 
     public func rate(for currency: CurrencyCode) -> Decimal? {
-        currency == .idr ? 1 : perIDR[currency]
+        currency == .base ? 1 : perIDR[currency]
+    }
+
+    func convert(
+        _ money: Money,
+        to target: CurrencyCode,
+        fallback: ExchangeRates? = nil
+    ) throws -> CurrencyConversion {
+        guard money.currency == .base else {
+            throw CurrencyStoreError.unsupportedSourceCurrency(money.currency)
+        }
+        guard let rate = rate(for: target) ?? fallback?.rate(for: target) else {
+            throw CurrencyStoreError.missingRate(target)
+        }
+
+        let converted = try Money(amount: money.amount * rate, currency: target)
+        return CurrencyConversion(money: converted, publishedOn: publishedOn)
     }
 }
 
 extension ExchangeRates: Codable {
-    private static let posixLocale = Locale(identifier: "en_US_POSIX")
-
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let rawRates = try container.decode([String: String].self, forKey: .rates)
@@ -42,7 +56,7 @@ extension ExchangeRates: Codable {
         var rates: [CurrencyCode: Decimal] = [:]
         for (code, text) in rawRates {
             guard let currency = CurrencyCode(rawValue: code) else { continue }
-            guard let value = Decimal(string: text, locale: Self.posixLocale) else {
+            guard let value = Decimal(string: text, locale: .posix) else {
                 throw DecodingError.dataCorruptedError(
                     forKey: .rates,
                     in: container,

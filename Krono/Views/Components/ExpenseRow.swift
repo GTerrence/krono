@@ -12,7 +12,7 @@ struct ExpenseRow: View {
     var preferredCurrency: CurrencyCode = .eur
 
     private var convertedMoney: Money? {
-        let targetCurrency: CurrencyCode = preferredCurrency == .idr ? .eur : preferredCurrency
+        let targetCurrency = preferredCurrency.previewCurrency
         return conversions.first { $0.currency == targetCurrency }
             ?? conversions.first { $0.currency == .eur }
             ?? conversions.first
@@ -42,10 +42,7 @@ struct ExpenseRow: View {
             Spacer(minLength: KronoTheme.Spacing.sm)
 
             VStack(alignment: .trailing, spacing: KronoTheme.Spacing.xs) {
-                CurrencyText(
-                    amount: -transaction.money.amount,
-                    currencyCode: transaction.money.currency.rawValue
-                )
+                CurrencyText(money: transaction.money, isOutflow: true)
                 if let convertedMoney {
                     Text(convertedMoney.formattedDisplay)
                         .kronoTextStyle(.footnote)

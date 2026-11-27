@@ -18,12 +18,7 @@ final class DIContainer {
             return customRateStorage
         }
 
-        let rateStorageURL = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: PersistenceStore.appGroupIdentifier)?
-            .appending(path: KronoWidgetConstants.exchangeRatesFileName)
-            ?? FileManager.default.temporaryDirectory.appending(path: KronoWidgetConstants.exchangeRatesFileName)
-
-        return FileRateStorage(fileURL: rateStorageURL)
+        return SharedRateStorage.makeDefault()
     }()
 
     lazy var currencyStore: any CurrencyConverting = {
