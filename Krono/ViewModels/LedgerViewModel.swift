@@ -14,7 +14,6 @@ final class LedgerViewModel {
     private(set) var sectionsState: FetchState<[LedgerDaySection]> = .loading
     private(set) var selectedMonth: Date
     private(set) var marketRateText: String?
-    private(set) var selectedConversions: [Money] = []
 
     var selectedTransaction: CoreDomain.Transaction?
     var isMonthPickerPresented = false
@@ -33,13 +32,14 @@ final class LedgerViewModel {
     private let widgetReloader: (any WidgetTimelineReloading)?
     private let now: @Sendable () -> Date
 
-    private var observationTask: Task<Void, Never>?
-    private var summaryTask: Task<Void, Never>?
-    private var sectionsTask: Task<Void, Never>?
     private var latestTransactions: [CoreDomain.Transaction] = []
-    private var isSelectedTransactionNewDraft = false
-    private var hasStartedInitialLoad = false
-    private var hasLoaded = false
+    @ObservationIgnored private var selectedConversions: [Money] = []
+    @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored private var summaryTask: Task<Void, Never>?
+    @ObservationIgnored private var sectionsTask: Task<Void, Never>?
+    @ObservationIgnored private var isSelectedTransactionNewDraft = false
+    @ObservationIgnored private var hasStartedInitialLoad = false
+    @ObservationIgnored private var hasLoaded = false
 
     var periodTitle: String {
         LedgerSnapshotBuilder.periodTitle(for: selectedMonth)

@@ -44,8 +44,6 @@ public struct FileRateStorage: RateStorage {
 
 /// Runs in its own process per caller, so the disk file is the only state the app, AppIntents, and widget share.
 public actor CurrencyStore: CurrencyConverting {
-    public typealias Conversion = CurrencyConversion
-
     private let source: any RateSource
     private let storage: any RateStorage
     private let seed: ExchangeRates?
@@ -69,7 +67,7 @@ public actor CurrencyStore: CurrencyConverting {
         self.now = now
     }
 
-    public func convert(_ money: Money, to target: CurrencyCode) async throws -> Conversion {
+    public func convert(_ money: Money, to target: CurrencyCode) async throws -> CurrencyConversion {
         guard money.currency == .base else {
             throw CurrencyStoreError.unsupportedSourceCurrency(money.currency)
         }

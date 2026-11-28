@@ -7,12 +7,18 @@ import CoreDomain
 import SwiftUI
 
 struct SpendingSummary: Equatable, Sendable, RedactedPlaceholderProviding {
-    static var placeholder: SpendingSummary {
-        LedgerMockData.summary
-    }
+    static let placeholder = SpendingSummary(
+        todaySpend: try! Money(amount: 485_000, currency: .base),
+        currencies: CurrencyCode.displayOrder,
+        weeklyVelocity: (0 ..< 7).map { index in
+            DailySpend(id: index, weekday: "M", amount: Decimal((index + 1) * 100_000), isToday: index == 5)
+        },
+        dailyAverage: try! Money(amount: 420_000, currency: .base),
+        vsYesterdayPercent: -12
+    )
 
     let todaySpend: Money
-    let currencyOptions: [CurrencyOption]
+    let currencies: [CurrencyCode]
     let weeklyVelocity: [DailySpend]
     let dailyAverage: Money
     let vsYesterdayPercent: Int
@@ -35,7 +41,7 @@ struct SpendingSummaryCard: View {
                 }
 
                 CurrencySelector(
-                    options: summary.currencyOptions,
+                    currencies: summary.currencies,
                     selection: $selectedCurrency,
                     isFullWidth: true
                 )

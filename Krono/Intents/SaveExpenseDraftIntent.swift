@@ -1,6 +1,5 @@
 import AppIntents
 import CoreDomain
-import CorePersistence
 import Foundation
 
 /// NOTE: Workaround for SnippetIntent reloads. After `SaveExpenseDraftIntent` finishes,

@@ -9,10 +9,7 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
 
     @Parameter(title: "Draft ID", default: "") var draftID: String
     @Parameter(title: "Merchant", default: "") var merchant: String
-    @Parameter(title: "Amount", default: "") var amount: String
     @Parameter(title: "Converted Amount") var convertedAmount: String?
-    @Parameter(title: "Category", default: "") var categoryName: String
-    @Parameter(title: "Symbol", default: "") var symbolName: String
     @Parameter(title: "Needs Verification", default: false) var needsVerification: Bool
     @Parameter(title: "Amount Value", default: "0") var amountString: String
     @Parameter(title: "Currency Code", default: "IDR") var currencyCode: String
@@ -25,10 +22,7 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
     init(
         draftID: String,
         merchant: String,
-        amount: String,
         convertedAmount: String? = nil,
-        categoryName: String,
-        symbolName: String,
         needsVerification: Bool,
         amountString: String,
         currencyCode: String,
@@ -38,10 +32,7 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
     ) {
         self.draftID = draftID
         self.merchant = merchant
-        self.amount = amount
         self.convertedAmount = convertedAmount
-        self.categoryName = categoryName
-        self.symbolName = symbolName
         self.needsVerification = needsVerification
         self.amountString = amountString
         self.currencyCode = currencyCode
@@ -79,17 +70,5 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
             thumbnailData: thumbnail?.data,
             editURL: editURL
         ))
-    }
-}
-
-extension ExpenseCategory {
-    nonisolated var symbolName: String {
-        switch self {
-        case .foodAndDrink: "fork.knife"
-        case .transport: "car.fill"
-        case .shopping: "bag.fill"
-        case .bills: "doc.text.fill"
-        case .others: "square.grid.2x2.fill"
-        }
     }
 }

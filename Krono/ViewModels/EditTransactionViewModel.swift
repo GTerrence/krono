@@ -42,8 +42,8 @@ final class EditTransactionViewModel {
     private let calendar: Calendar
     private let now: () -> Date
 
-    private var conversionTask: Task<Void, Never>?
-    private var marketRateTask: Task<Void, Never>?
+    @ObservationIgnored private var conversionTask: Task<Void, Never>?
+    @ObservationIgnored private var marketRateTask: Task<Void, Never>?
 
     var isErrorPresented: Bool {
         get { !(errorMessage ?? "").isEmpty }
@@ -68,12 +68,6 @@ final class EditTransactionViewModel {
 
     var canSave: Bool {
         !trimmedMerchantName.isEmpty && (parsedAmount ?? 0) > 0
-    }
-
-    var previewCurrencyOptions: [CurrencyOption] {
-        CurrencyCode.foreignCurrencies.map { currency in
-            CurrencyOption(code: currency, title: currency.rawValue)
-        }
     }
 
     var selectedPreviewConversion: Money? {
@@ -210,10 +204,6 @@ final class EditTransactionViewModel {
             errorMessage = error.localizedDescription
             return false
         }
-    }
-
-    func clearError() {
-        errorMessage = nil
     }
 
     func loadConversionsIfNeeded() async {

@@ -105,9 +105,7 @@ struct EditTransactionSheet: View {
             viewModel.isNewDraft ? "Unable to Save Expense" : "Unable to Update Expense",
             isPresented: $viewModel.isErrorPresented
         ) {
-            Button("OK", role: .cancel) {
-                viewModel.clearError()
-            }
+            Button("OK", role: .cancel) { }
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
@@ -241,7 +239,7 @@ struct EditTransactionSheet: View {
                 }
 
                 CurrencySelector(
-                    options: viewModel.previewCurrencyOptions,
+                    currencies: CurrencyCode.foreignCurrencies,
                     selection: $viewModel.previewCurrency,
                     isFullWidth: true
                 )
@@ -327,12 +325,14 @@ struct EditTransactionSheet: View {
     }
 }
 
-#Preview("Light") {
-    EditTransactionSheet(viewModel: DIContainer.previewEditTransactionViewModel())
-        .preferredColorScheme(.light)
-}
+#if DEBUG
+    #Preview("Light") {
+        EditTransactionSheet(viewModel: DIContainer.previewEditTransactionViewModel())
+            .preferredColorScheme(.light)
+    }
 
-#Preview("Dark") {
-    EditTransactionSheet(viewModel: DIContainer.previewEditTransactionViewModel())
-        .preferredColorScheme(.dark)
-}
+    #Preview("Dark") {
+        EditTransactionSheet(viewModel: DIContainer.previewEditTransactionViewModel())
+            .preferredColorScheme(.dark)
+    }
+#endif
