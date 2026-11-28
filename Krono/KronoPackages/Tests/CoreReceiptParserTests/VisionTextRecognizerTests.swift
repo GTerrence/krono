@@ -33,6 +33,7 @@ func recognizesAmountFromSample(name: String, expected: String) async throws {
     ("myBCA", Decimal(10000), .others, "Transfer"),
     ("ovo", Decimal(66000), .foodAndDrink, "DONUTS"),
     ("shopee", Decimal(21500), .foodAndDrink, "ShopeeFood"),
+    ("with-back-tap", Decimal(41700), .others, "Transfer"),
 ])
 func parsesAndClassifiesSampleReceipts(
     name: String,

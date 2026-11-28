@@ -29,7 +29,12 @@ public enum ReceiptVocabulary {
     static let chromeTokens: Set = [
         "back", "ok", "send", "tutup", "copy", "view", "download", "repeat",
         "subscribe", "help", "delivered", "successful", "berhasil", "completed",
-        "split", "plus", "need", "services",
+        "split", "plus", "need", "services", "detected", "terdeteksi",
+    ]
+
+    /// Full-line system banner phrases whose individual words may appear in real merchant names.
+    static let chromePhrases: Set = [
+        "double tap", "triple tap", "ketuk bagian belakang",
     ]
 
     static let categoryKeywords: [String: ExpenseCategory] = [
@@ -99,11 +104,16 @@ public enum ReceiptVocabulary {
 
     static func isChromeLine(_ text: String) -> Bool {
         let lineTokens = tokens(in: text)
-        return !lineTokens.isEmpty && lineTokens.contains { chromeTokens.contains($0) }
+        guard !lineTokens.isEmpty else { return false }
+        return lineTokens.contains { chromeTokens.contains($0) }
+            || chromePhrases.contains(lineTokens.joined(separator: " "))
     }
 
     static func isLabelLine(_ text: String) -> Bool {
-        let lineTokens = tokens(in: text)
+        let candidate = text.contains(":")
+            ? text.split(separator: ":", maxSplits: 1).first.map(String.init) ?? ""
+            : text
+        let lineTokens = tokens(in: candidate)
         return !lineTokens.isEmpty && lineTokens.allSatisfy { labelTokens.contains($0) }
     }
 }
