@@ -1,5 +1,4 @@
 import CoreDomain
-import CorePersistence
 import CoreReceiptParser
 
 struct RepositoryMerchantCategoryMemory: MerchantCategoryMemory {

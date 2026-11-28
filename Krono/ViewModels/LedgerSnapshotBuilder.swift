@@ -85,10 +85,6 @@ enum LedgerSnapshotBuilder {
         let todaySpend = await convert(todayMoneyIDR, to: selectedCurrency, using: currencyStore)
             ?? zeroMoney(in: selectedCurrency)
 
-        let currencyOptions = CurrencyCode.displayOrder.map { code in
-            CurrencyOption(code: code, title: code.rawValue)
-        }
-
         let mondayOffset = (calendar.component(.weekday, from: todayStart) + 5) % 7
         let weekStart = calendar.date(byAdding: .day, value: -mondayOffset, to: todayStart) ?? todayStart
 
@@ -127,7 +123,7 @@ enum LedgerSnapshotBuilder {
 
         return SpendingSummary(
             todaySpend: todaySpend,
-            currencyOptions: currencyOptions,
+            currencies: CurrencyCode.displayOrder,
             weeklyVelocity: weeklyVelocity,
             dailyAverage: dailyAverage,
             vsYesterdayPercent: vsYesterdayPercent

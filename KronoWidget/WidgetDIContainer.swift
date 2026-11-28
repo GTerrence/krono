@@ -29,10 +29,6 @@ final class WidgetDIContainer: Sendable {
         self.makeRepository = makeRepository
     }
 
-    func resolveTransactionRepository() throws -> any TransactionRepositoryProtocol {
-        try makeRepository()
-    }
-
     func makeProvider() -> KronoProvider {
         KronoProvider(
             currencyPreferences: currencyPreferences,

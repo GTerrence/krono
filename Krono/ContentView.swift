@@ -28,6 +28,8 @@ struct ContentView: View {
     }
 }
 
-#Preview {
-    LedgerView(viewModel: DIContainer.previewLedgerViewModel())
-}
+#if DEBUG
+    #Preview {
+        LedgerView(viewModel: DIContainer.previewLedgerViewModel())
+    }
+#endif

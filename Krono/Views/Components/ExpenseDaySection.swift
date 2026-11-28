@@ -8,7 +8,21 @@ import SwiftUI
 
 struct LedgerDaySection: Identifiable, Equatable, Sendable, RedactedPlaceholderProviding {
     static var placeholder: LedgerDaySection {
-        LedgerMockData.sections[0]
+        let sampleMoney = try! Money(amount: 50000, currency: .base)
+        let items = (0 ..< 3).map { _ in
+            CoreDomain.Transaction(
+                merchantName: "Placeholder Merchant",
+                money: sampleMoney,
+                category: .others
+            )
+        }
+        return LedgerDaySection(
+            id: "placeholder",
+            title: "Today, Placeholder",
+            total: try! Money(amount: 150_000, currency: .base),
+            items: items,
+            conversions: [:]
+        )
     }
 
     let id: String
@@ -35,8 +49,8 @@ struct ExpenseDaySection: View {
             }
 
             VStack(spacing: 0) {
-                ForEach(Array(section.items.enumerated()), id: \.element.id) { index, transaction in
-                    if index > 0 {
+                ForEach(section.items) { transaction in
+                    if transaction.id != section.items.first?.id {
                         Divider()
                             .padding(.leading, 72)
                     }

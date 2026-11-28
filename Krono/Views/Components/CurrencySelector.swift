@@ -6,17 +6,8 @@
 import CoreDomain
 import SwiftUI
 
-struct CurrencyOption: Identifiable, Hashable, Sendable {
-    let code: CurrencyCode
-    let title: String
-
-    var id: CurrencyCode {
-        code
-    }
-}
-
 struct CurrencySelector: View {
-    let options: [CurrencyOption]
+    let currencies: [CurrencyCode]
 
     @Binding var selection: CurrencyCode
 
@@ -24,9 +15,9 @@ struct CurrencySelector: View {
 
     var body: some View {
         Picker("Currency", selection: $selection) {
-            ForEach(options) { option in
-                Text(option.title)
-                    .tag(option.code)
+            ForEach(currencies, id: \.self) { currency in
+                Text(currency.rawValue)
+                    .tag(currency)
             }
         }
         .pickerStyle(.segmented)

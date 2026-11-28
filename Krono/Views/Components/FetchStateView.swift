@@ -5,31 +5,29 @@
 
 import SwiftUI
 
-struct FetchStateView<T: RedactedPlaceholderProviding, Content: View, EmptyContent: View, ErrorContent: View>: View {
+struct FetchStateView<T: RedactedPlaceholderProviding, Content: View, EmptyContent: View>: View {
     let state: FetchState<T>
     let isEmpty: (T) -> Bool
+    let retryAction: (() -> Void)?
     @ViewBuilder let emptyContent: () -> EmptyContent
-    @ViewBuilder let errorContent: (ErrorStateContent) -> ErrorContent
     @ViewBuilder let content: (T) -> Content
 
     init(
         state: FetchState<T>,
         isEmpty: @escaping (T) -> Bool,
+        retryAction: (() -> Void)? = nil,
         @ViewBuilder emptyContent: @escaping () -> EmptyContent = { EmptyView() },
-        @ViewBuilder errorContent: @escaping (ErrorStateContent) -> ErrorContent,
         @ViewBuilder content: @escaping (T) -> Content
     ) {
         self.state = state
         self.isEmpty = isEmpty
+        self.retryAction = retryAction
         self.emptyContent = emptyContent
-        self.errorContent = errorContent
         self.content = content
     }
 
     var body: some View {
         switch state {
-        case .idle:
-            EmptyView()
         case .loading:
             content(T.placeholder)
                 .redacted(reason: .placeholder)
@@ -47,7 +45,7 @@ struct FetchStateView<T: RedactedPlaceholderProviding, Content: View, EmptyConte
             if let previousData, !isEmpty(previousData) {
                 content(previousData)
             } else {
-                errorContent(error)
+                DefaultErrorStateView(error: error, retryAction: retryAction)
             }
         }
     }
@@ -56,43 +54,6 @@ struct FetchStateView<T: RedactedPlaceholderProviding, Content: View, EmptyConte
 extension FetchStateView where T: EmptyCheckable {
     init(
         state: FetchState<T>,
-        @ViewBuilder emptyContent: @escaping () -> EmptyContent = { EmptyView() },
-        @ViewBuilder errorContent: @escaping (ErrorStateContent) -> ErrorContent,
-        @ViewBuilder content: @escaping (T) -> Content
-    ) {
-        self.init(
-            state: state,
-            isEmpty: \.isEmpty,
-            emptyContent: emptyContent,
-            errorContent: errorContent,
-            content: content
-        )
-    }
-}
-
-extension FetchStateView where ErrorContent == DefaultErrorStateView {
-    init(
-        state: FetchState<T>,
-        isEmpty: @escaping (T) -> Bool,
-        retryAction: (() -> Void)? = nil,
-        @ViewBuilder emptyContent: @escaping () -> EmptyContent = { EmptyView() },
-        @ViewBuilder content: @escaping (T) -> Content
-    ) {
-        self.init(
-            state: state,
-            isEmpty: isEmpty,
-            emptyContent: emptyContent,
-            errorContent: { error in
-                DefaultErrorStateView(error: error, retryAction: retryAction)
-            },
-            content: content
-        )
-    }
-}
-
-extension FetchStateView where T: EmptyCheckable, ErrorContent == DefaultErrorStateView {
-    init(
-        state: FetchState<T>,
         retryAction: (() -> Void)? = nil,
         @ViewBuilder emptyContent: @escaping () -> EmptyContent = { EmptyView() },
         @ViewBuilder content: @escaping (T) -> Content
@@ -100,10 +61,8 @@ extension FetchStateView where T: EmptyCheckable, ErrorContent == DefaultErrorSt
         self.init(
             state: state,
             isEmpty: \.isEmpty,
+            retryAction: retryAction,
             emptyContent: emptyContent,
-            errorContent: { error in
-                DefaultErrorStateView(error: error, retryAction: retryAction)
-            },
             content: content
         )
     }
@@ -116,13 +75,6 @@ struct KronoStatusStateView: View {
     let description: String
     var primaryActionTitle: String?
     var primaryAction: (() -> Void)?
-    var secondaryActionTitle: String?
-    var secondaryAction: (() -> Void)?
-
-    private var hasActions: Bool {
-        (primaryActionTitle != nil && primaryAction != nil)
-            || (secondaryActionTitle != nil && secondaryAction != nil)
-    }
 
     var body: some View {
         VStack(spacing: KronoTheme.Spacing.xl) {
@@ -144,18 +96,9 @@ struct KronoStatusStateView: View {
                 }
             }
 
-            if hasActions {
-                VStack(spacing: KronoTheme.Spacing.sm) {
-                    if let primaryActionTitle, let primaryAction {
-                        Button(primaryActionTitle, action: primaryAction)
-                            .buttonStyle(.kronoPrimary)
-                    }
-
-                    if let secondaryActionTitle, let secondaryAction {
-                        Button(secondaryActionTitle, action: secondaryAction)
-                            .buttonStyle(.kronoSecondary)
-                    }
-                }
+            if let primaryActionTitle, let primaryAction {
+                Button(primaryActionTitle, action: primaryAction)
+                    .buttonStyle(.kronoPrimary)
             }
 
             Spacer()

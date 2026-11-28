@@ -13,48 +13,22 @@ import Foundation
 final class DIContainer {
     static let shared = DIContainer()
 
-    lazy var rateStorage: any RateStorage = {
-        if let customRateStorage {
-            return customRateStorage
-        }
+    lazy var rateStorage: any RateStorage = SharedRateStorage.makeDefault()
 
-        return SharedRateStorage.makeDefault()
-    }()
-
-    lazy var currencyStore: any CurrencyConverting = {
-        if let customCurrencyStore {
-            return customCurrencyStore
-        }
-
-        return CurrencyStore(
-            source: FrankfurterAPIClient(),
-            storage: rateStorage
-        )
-    }()
+    lazy var currencyStore: any CurrencyConverting = CurrencyStore(
+        source: FrankfurterAPIClient(),
+        storage: rateStorage
+    )
 
     lazy var cachedCurrencyConverter: any CurrencyConverting = CachedCurrencyConverter(storage: rateStorage)
 
-    let currencyPreferences: WidgetCurrencyPreferences
-    let widgetReloader: any WidgetTimelineReloading
+    let currencyPreferences = WidgetCurrencyPreferences()
+    let widgetReloader: any WidgetTimelineReloading = SystemWidgetTimelineReloader()
 
-    private let customCurrencyStore: (any CurrencyConverting)?
-    private let customRateStorage: (any RateStorage)?
     private var cachedRepository: (any TransactionRepositoryProtocol)?
     private var cachedTransactionStore: TransactionStore?
 
-    private init(
-        transactionRepository: (any TransactionRepositoryProtocol)? = nil,
-        currencyStore: (any CurrencyConverting)? = nil,
-        rateStorage: (any RateStorage)? = nil,
-        currencyPreferences: WidgetCurrencyPreferences = WidgetCurrencyPreferences(),
-        widgetReloader: any WidgetTimelineReloading = SystemWidgetTimelineReloader()
-    ) {
-        cachedRepository = transactionRepository
-        customCurrencyStore = currencyStore
-        customRateStorage = rateStorage
-        self.currencyPreferences = currencyPreferences
-        self.widgetReloader = widgetReloader
-    }
+    private init() { }
 
     func resolveTransactionRepository() throws -> any TransactionRepositoryProtocol {
         if let cachedRepository {

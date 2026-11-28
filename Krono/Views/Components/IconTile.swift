@@ -26,7 +26,7 @@ struct IconTile: View {
 
         var iconSize: CGFloat {
             switch self {
-            case .compact: 19
+            case .compact: 15
             case .regular: 18
             }
         }

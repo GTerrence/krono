@@ -131,8 +131,8 @@ struct ReceiptConfirmationView: View {
 
     private var extractedDetailsCard: some View {
         VStack(spacing: 0) {
-            ForEach(Array(DetailRowKind.allCases.enumerated()), id: \.element) { index, rowKind in
-                if index > 0 {
+            ForEach(DetailRowKind.allCases, id: \.self) { rowKind in
+                if rowKind != DetailRowKind.allCases.first {
                     Divider()
                 }
                 detailRow(for: rowKind)

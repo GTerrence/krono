@@ -57,20 +57,6 @@ struct LedgerView: View {
             .background(Color.canvasBackground)
             .navigationTitle("Expenses")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        viewModel.onCalendarTap()
-                    } label: {
-                        Image(systemName: viewModel.isFilteringNonCurrentMonth ? "calendar.badge.clock" : "calendar")
-                            .foregroundStyle(
-                                viewModel.isFilteringNonCurrentMonth ? Color.brandPrimary : Color.labelPrimary
-                            )
-                    }
-                    .accessibilityLabel("Filter by month")
-                    .accessibilityValue(viewModel.periodTitle)
-                }
-            }
         }
         .task {
             await viewModel.load()
@@ -158,15 +144,17 @@ struct LedgerView: View {
     }
 }
 
-#Preview("Populated") {
-    LedgerView(viewModel: DIContainer.previewLedgerViewModel())
-}
+#if DEBUG
+    #Preview("Populated") {
+        LedgerView(viewModel: DIContainer.previewLedgerViewModel())
+    }
 
-#Preview("Filtered Empty Month") {
-    let previousMonth = Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()
-    LedgerView(viewModel: DIContainer.previewLedgerViewModel(selectedMonth: previousMonth))
-}
+    #Preview("Filtered Empty Month") {
+        let previousMonth = Calendar.current.date(byAdding: .month, value: -1, to: Date()) ?? Date()
+        LedgerView(viewModel: DIContainer.previewLedgerViewModel(selectedMonth: previousMonth))
+    }
 
-#Preview("Empty") {
-    LedgerView(viewModel: DIContainer.previewLedgerViewModel(transactions: []))
-}
+    #Preview("Empty") {
+        LedgerView(viewModel: DIContainer.previewLedgerViewModel(transactions: []))
+    }
+#endif

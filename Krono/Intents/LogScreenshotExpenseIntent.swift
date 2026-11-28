@@ -1,6 +1,5 @@
 import AppIntents
 import CoreDomain
-import CorePersistence
 import CoreReceiptParser
 import Foundation
 import UIKit
@@ -60,10 +59,7 @@ struct LogScreenshotExpenseIntent: AppIntent {
             snippetIntent: ReceiptConfirmationSnippetIntent(
                 draftID: UUID().uuidString,
                 merchant: merchantName,
-                amount: formattedAmount,
                 convertedAmount: convertedAmount,
-                categoryName: category.displayName,
-                symbolName: category.symbolName,
                 needsVerification: receipt.isLowConfidence,
                 amountString: money.amount.description,
                 currencyCode: money.currency.rawValue,
