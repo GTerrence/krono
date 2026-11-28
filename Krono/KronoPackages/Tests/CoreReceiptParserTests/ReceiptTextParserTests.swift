@@ -116,6 +116,24 @@ func extractsMerchantNames() throws {
     #expect(international.merchantName == "Blue Bottle Coffee")
     #expect(try Money(amount: #require(Decimal(string: "2.65")), currency: .eur) == international.money)
 
+    let backTapBanner = ReceiptTextParser.parse(
+        lines([
+            "Back Tap",
+            "Double Tap Detected",
+            "Triple Tap Detected",
+            "Double Tap",
+            "Ketuk Bagian Belakang",
+            "Ketukan Ganda Terdeteksi",
+            "Date: 28 Jul 2026",
+            "m-Transfer:",
+            "Rp 41.700,00",
+        ])
+    )
+    #expect(backTapBanner.merchantName == "m-Transfer")
+
+    let doubleTapMerchant = ReceiptTextParser.parse(lines(["Double Tap Coffee", "Rp 45.000"]))
+    #expect(doubleTapMerchant.merchantName == "Double Tap Coffee")
+
     let noMerchant = ReceiptTextParser.parse(lines(["Transfer Successful", "IDR 10,000.00", "View Details"]))
     #expect(noMerchant.merchantName == nil)
 }

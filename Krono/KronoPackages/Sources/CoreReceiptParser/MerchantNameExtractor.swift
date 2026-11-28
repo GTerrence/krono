@@ -8,9 +8,9 @@ enum MerchantNameExtractor {
         let contentLines = lines.filter(isMerchantCandidate)
         // A known category keyword ("JCO DONUTS n COFFEE SA JO") is a safer bet than position.
         if let keyword = contentLines.first(where: { containsCategoryKeyword($0.text) }) {
-            return keyword.text
+            return cleanedMerchant(keyword.text)
         }
-        return contentLines.first?.text
+        return contentLines.first.map { cleanedMerchant($0.text) }
     }
 
     private static func labeledMerchant(in lines: [RecognizedLine]) -> String? {
@@ -19,11 +19,11 @@ enum MerchantNameExtractor {
                line.confidence >= 0.5,
                isMerchantText(value)
             {
-                return value
+                return cleanedMerchant(value)
             }
             // When the label has no inline value, the merchant is usually the next line.
             if index + 1 < lines.count, isMerchantCandidate(lines[index + 1]) {
-                return lines[index + 1].text
+                return cleanedMerchant(lines[index + 1].text)
             }
         }
         return nil
@@ -57,11 +57,20 @@ enum MerchantNameExtractor {
         return !ReceiptVocabulary.isLabelLine(trimmed) && !ReceiptVocabulary.isChromeLine(trimmed)
     }
 
+    private static func cleanedMerchant(_ text: String) -> String {
+        var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        while result.last == ":" {
+            result.removeLast()
+            result = result.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return result
+    }
+
     private static func containsCategoryKeyword(_ text: String) -> Bool {
         !Set(ReceiptVocabulary.tokens(in: text)).isDisjoint(with: ReceiptVocabulary.categoryKeywords.keys)
     }
 
     private static func isDateLike(_ text: String) -> Bool {
-        text.contains(":") || text.range(of: #"\d[-/]\d"#, options: .regularExpression) != nil
+        text.range(of: #"\d[-/:]\d"#, options: .regularExpression) != nil
     }
 }
