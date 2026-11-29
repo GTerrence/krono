@@ -44,8 +44,7 @@ enum ExpenseDraftFactory {
         amountString: String,
         currencyCode: String,
         categoryRawValue: String,
-        createdAt: Date = Date(),
-        isVerified: Bool
+        createdAt: Date = Date()
     ) throws -> CoreDomain.Transaction {
         let currency = CurrencyCode(rawValue: currencyCode) ?? .idr
         let category = ExpenseCategory(rawValue: categoryRawValue) ?? .others
@@ -55,8 +54,7 @@ enum ExpenseDraftFactory {
             merchantName: merchant,
             money: money,
             category: category,
-            createdAt: createdAt,
-            isVerified: isVerified
+            createdAt: createdAt
         )
     }
 }
@@ -100,8 +98,7 @@ struct SaveExpenseDraftIntent: AppIntent {
             amountString: amountString,
             currencyCode: currencyCode,
             categoryRawValue: categoryRawValue,
-            createdAt: capturedAt ?? Date(),
-            isVerified: true
+            createdAt: capturedAt ?? Date()
         )
         let repository = try await DIContainer.shared.resolveTransactionRepository()
         try await repository.save(transaction)

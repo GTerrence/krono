@@ -5,7 +5,7 @@
 --exclude **/DerivedData,**/Pods,**/Generated,**/*.framework,**/.build,**/Carthage
 
 # Environment & Language
---swiftversion 5.10
+--swiftversion 6
 --indent 4
 --maxwidth 120
 --linebreaks lf

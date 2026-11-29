@@ -49,7 +49,7 @@ Shared schemes `Krono` and `KronoWidgetExtension` are checked in under `Krono.xc
 
 - CI: `macos-26` with Xcode 26.4 (`swift-tools-version 6.3` needs it) and SwiftFormat 0.64.4, pinned in `.github/workflows/ci.yml` and `.pre-commit-config.yaml`.
 - App target: iOS 26.0 deployment (project default 26.4), Swift 5 language mode, `SWIFT_STRICT_CONCURRENCY = complete`, default actor isolation `MainActor`.
-- Package: Swift 6 language mode and no platform restriction. `swift test` runs on macOS, so `CoreDomain` must stay free of iOS-only APIs (UIKit, etc.) or tests will fail.
+- Package: Swift 6 language mode (`platforms: [.iOS(.v26), .macOS(.v26)]`). `swift test` runs on macOS, so `CoreDomain` must stay free of iOS-only APIs (UIKit, etc.) or tests will fail.
 - `swift test` requires full Xcode, not CommandLineTools. If you see `xcode-select: error` or `no such module 'Testing'`, prefix commands with `DEVELOPER_DIR=/Applications/Xcode.app` (or run `sudo xcode-select -s /Applications/Xcode.app`).
 
 ## Conventions

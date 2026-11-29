@@ -10,7 +10,6 @@ public final class TransactionEntity {
     public var currency: CurrencyCode
     public var category: ExpenseCategory
     public var createdAt: Date
-    public var isVerified: Bool
 
     public init(_ transaction: Transaction) {
         id = transaction.id
@@ -19,7 +18,6 @@ public final class TransactionEntity {
         currency = transaction.money.currency
         category = transaction.category
         createdAt = transaction.createdAt
-        isVerified = transaction.isVerified
     }
 
     public func update(from transaction: Transaction) {
@@ -28,7 +26,6 @@ public final class TransactionEntity {
         currency = transaction.money.currency
         category = transaction.category
         createdAt = transaction.createdAt
-        isVerified = transaction.isVerified
     }
 
     public func makeTransaction() throws -> Transaction {
@@ -37,8 +34,7 @@ public final class TransactionEntity {
             merchantName: merchantName,
             money: Money(amount: amount, currency: currency),
             category: category,
-            createdAt: createdAt,
-            isVerified: isVerified
+            createdAt: createdAt
         )
     }
 }
