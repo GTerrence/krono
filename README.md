@@ -11,17 +11,21 @@ Krono eliminates manual expense logging. Triggered via iOS **Back Tap / Shortcut
 
 ---
 
-## Demo
+## Demo & Screenshots
+
+> https://github.com/user-attachments/assets/6315283b-bf3d-45f8-ba6b-9108f55ccb33
+
+### Screenshots
 
 <!--
-TODO: Replace this placeholder with your demo video or GIF.
-- For a GitHub-hosted video: drag and drop your `.mov`/`.mp4` into a GitHub issue/PR or the web editor and paste the generated `https://github.com/user-attachments/assets/...` URL here.
-- For a local GIF: commit it under `docs/demo.gif` and replace the block below with `![Krono Demo](docs/demo.gif)`.
+TODO: Drag and drop your screenshots into a GitHub draft issue/PR/web editor and replace each
+`<GITHUB_ASSET_URL>` below with its `https://github.com/user-attachments/assets/...` URL.
+Tip: If the images render too tall on desktop, use `<img src="<URL>" width="240" alt="..." />` inside the table cells.
 -->
 
-> **[Demo Video Placeholder]**
->
-> _Drop demo recording here showing the end-to-end flow: payment confirmation screen → iOS Back Tap → floating `SnippetIntent` confirmation banner → one-tap save → Home Screen widget update._
+| Ledger & Weekly Velocity | Verify & Edit Sheet |
+| :---: | :---: |
+| <img width="585" height="1266" alt="IMG_5347" src="https://github.com/user-attachments/assets/fec11eec-a96b-4e0e-a164-c59768aac9dc" /> | <img width="585" height="1266" alt="IMG_5348" src="https://github.com/user-attachments/assets/c34ebaff-c60f-4c65-9032-4534caacf374" /> |
 
 ---
 
