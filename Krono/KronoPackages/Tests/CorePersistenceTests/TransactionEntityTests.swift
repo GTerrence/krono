@@ -10,8 +10,7 @@ struct TransactionEntityTests {
         let original = try Transaction(
             merchantName: "Cafe",
             money: Money(amount: amount, currency: .eur),
-            category: .foodAndDrink,
-            isVerified: true
+            category: .foodAndDrink
         )
         let entity = TransactionEntity(original)
         #expect(entity.amount == amount)

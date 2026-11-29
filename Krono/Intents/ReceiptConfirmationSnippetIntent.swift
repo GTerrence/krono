@@ -48,8 +48,7 @@ struct ReceiptConfirmationSnippetIntent: SnippetIntent {
             amountString: amountString,
             currencyCode: currencyCode,
             categoryRawValue: categoryRawValue,
-            createdAt: capturedAt ?? Date(),
-            isVerified: isSaved
+            createdAt: capturedAt ?? Date()
         )
         let editURL = ExpenseDraftFactory.editURL(
             merchant: merchant,

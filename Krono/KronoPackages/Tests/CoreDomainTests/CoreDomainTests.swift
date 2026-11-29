@@ -90,11 +90,10 @@ struct ExpenseCategoryTests {
 
 struct TransactionTests {
     @Test
-    func defaultsToUnverifiedWithUniqueIdentity() throws {
+    func generatesUniqueIdentityPerInstance() throws {
         let money = try Money(amount: decimal("8.50"), currency: .eur)
         let first = Transaction(merchantName: "Cafe", money: money, category: .foodAndDrink)
         let second = Transaction(merchantName: "Cafe", money: money, category: .foodAndDrink)
-        #expect(first.isVerified == false)
         #expect(first.id != second.id)
     }
 

@@ -36,7 +36,6 @@ struct TransactionRepositoryTests {
         edited.merchantName = "Kopi Kenangan"
         edited.money = try Money(amount: Decimal(12), currency: .eur)
         edited.category = .others
-        edited.isVerified = true
         try await repository.save(edited)
         #expect(await changes.next() != nil)
         let fetchedAfterEdit = try await repository.fetchTransactions()

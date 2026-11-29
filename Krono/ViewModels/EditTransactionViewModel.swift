@@ -179,7 +179,6 @@ final class EditTransactionViewModel {
             updated.merchantName = trimmedMerchantName
             updated.money = money
             updated.category = category
-            updated.isVerified = true
             try await repository.save(updated)
             widgetReloader?.reloadExpenseWidget()
             errorMessage = nil

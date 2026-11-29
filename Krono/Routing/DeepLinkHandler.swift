@@ -43,8 +43,7 @@ final class DeepLinkHandler {
             merchant: query["merchant"] ?? "",
             amountString: query["amount"] ?? "0",
             currencyCode: query["currency"] ?? CurrencyCode.idr.rawValue,
-            categoryRawValue: query["category"] ?? ExpenseCategory.others.rawValue,
-            isVerified: false
+            categoryRawValue: query["category"] ?? ExpenseCategory.others.rawValue
         ) else {
             return
         }
