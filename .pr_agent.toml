@@ -1,6 +1,6 @@
 [config]
-model = "gemini/gemini-3.6-flash"
-fallback_models = ["gemini/gemini-3.5-flash", "gemini/gemini-3.5-flash-lite"]
+model = "gemini/gemini-4-hydrogen"
+fallback_models = ["gemini/gemini-3.8-flash", "gemini/gemini-3.8-flash-lite"]
 
 # Specify files outside the PR that the agent should always read for context
 repo_context_files = [

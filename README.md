@@ -1,5 +1,6 @@
 # Krono
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/GTerrence/krono/actions/workflows/ci.yml/badge.svg)](https://github.com/GTerrence/krono/actions/workflows/ci.yml)
 ![Swift 6](https://img.shields.io/badge/Swift-6%20%C2%B7%20Strict%20Concurrency-F05138?logo=swift&logoColor=white)
 ![Platform](https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&logoColor=white)
