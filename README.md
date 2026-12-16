@@ -18,12 +18,6 @@ Krono eliminates manual expense logging. Triggered via iOS **Back Tap / Shortcut
 
 ### Screenshots
 
-<!--
-TODO: Drag and drop your screenshots into a GitHub draft issue/PR/web editor and replace each
-`<GITHUB_ASSET_URL>` below with its `https://github.com/user-attachments/assets/...` URL.
-Tip: If the images render too tall on desktop, use `<img src="<URL>" width="240" alt="..." />` inside the table cells.
--->
-
 | Ledger & Weekly Velocity | Verify & Edit Sheet |
 | :---: | :---: |
 | <img width="585" height="1266" alt="IMG_5347" src="https://github.com/user-attachments/assets/fec11eec-a96b-4e0e-a164-c59768aac9dc" /> | <img width="585" height="1266" alt="IMG_5348" src="https://github.com/user-attachments/assets/c34ebaff-c60f-4c65-9032-4534caacf374" /> |
